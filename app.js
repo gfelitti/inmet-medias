@@ -271,8 +271,8 @@
 
     const mathGrid = document.getElementById("sim-math-grid");
     const periodNote = isAnnual
-      ? `Média de ${cap.complete_days} dias completos (com todas as 24 horas gravadas) em 2024 na estação ${cap.station}.`
-      : `Dia real ${fmtDateBR(cap.sample_day.date)} na estação ${cap.station} (a temperatura variou ${fmt(src.t_max - src.t_min, 1)}°C da mínima até a máxima).`;
+      ? `${cap.complete_days} dias completos de 2024 (${cap.station}).`
+      : `Dia ${fmtDateBR(cap.sample_day.date)} (${cap.station}, amplitude ${fmt(src.t_max - src.t_min, 1)}°C).`;
 
     mathGrid.innerHTML = `
       <div class="math-box" data-formula="mc">
@@ -280,33 +280,33 @@
           <span class="math-name">Média Compensada</span>
           <span class="math-val">${fmt(src.mc, 2)}°C</span>
         </div>
-        <div class="math-calc">(${fmt(src.t_max, 1)} + ${fmt(src.t_min, 1)} + ${fmt(src.t_12z, 1)} + 2×${fmt(src.t_24z, 1)}) ÷ 5 = ${fmt(src.mc, 2)}°C</div>
-        <p class="math-note">Soma a máxima, a mínima, a leitura das ${cap.hour_12z_local}h locais e duas vezes a leitura das ${cap.hour_24z_local}h locais, e divide por 5.</p>
+        <div class="math-calc">(${fmt(src.t_max, 1)} + ${fmt(src.t_min, 1)} + ${fmt(src.t_12z, 1)} + 2×${fmt(src.t_24z, 1)}) ÷ 5</div>
+        <p class="math-note">Máx, mín, ${cap.hour_12z_local}h e 2×${cap.hour_24z_local}h locais.</p>
       </div>
       <div class="math-box" data-formula="h24">
         <div class="math-head">
-          <span class="math-name">Média das 24 horas</span>
+          <span class="math-name">Média das 24h</span>
           <span class="math-val">${fmt(src.avg_24h, 2)}°C</span>
         </div>
-        <div class="math-calc">(00h + 01h + 02h + ... + 23h) ÷ 24 = ${fmt(src.avg_24h, 2)}°C</div>
-        <p class="math-note">Cada hora do relógio tem o mesmo peso. Diferença para a Compensada: <strong>${fmtSigned(src.diff_24h_mc, 2)}°C</strong>.</p>
+        <div class="math-calc">(00h + 01h + ... + 23h) ÷ 24</div>
+        <p class="math-note">vs. Compensada: <strong>${fmtSigned(src.diff_24h_mc, 2)}°C</strong>.</p>
       </div>
       <div class="math-box" data-formula="mm">
         <div class="math-head">
-          <span class="math-name">Média Simples (máx+mín)÷2</span>
+          <span class="math-name">(máx + mín) ÷ 2</span>
           <span class="math-val">${fmt(src.mm, 2)}°C</span>
         </div>
-        <div class="math-calc">(${fmt(src.t_max, 1)} + ${fmt(src.t_min, 1)}) ÷ 2 = ${fmt(src.mm, 2)}°C</div>
-        <p class="math-note">Olha só os dois extremos do dia. Fica <strong>${fmtSigned(src.diff_mm_mc, 2)}°C acima</strong> da Média Compensada.</p>
+        <div class="math-calc">(${fmt(src.t_max, 1)} + ${fmt(src.t_min, 1)}) ÷ 2</div>
+        <p class="math-note">vs. Compensada: <strong>${fmtSigned(src.diff_mm_mc, 2)}°C</strong>.</p>
       </div>
     `;
 
     const takeaway = document.getElementById("sim-takeaway");
     const tzExtra = cap.utc_offset === -4
-      ? ` Como ${cap.city} fica 1 hora atrás de Brasília (fuso UTC-4), a leitura fixa das 12 UTC acontece às 8h da manhã, quando ainda está mais frio. Por isso a Média Compensada fica <strong>${fmt(Math.abs(src.diff_24h_mc), 2)}°C abaixo</strong> da média real das 24 horas.`
-      : ` Como ${cap.city} está no horário de Brasília (UTC-3), a Média Compensada e a Média das 24 horas ficam praticamente empatadas (diferença de <strong>${fmtSigned(src.diff_24h_mc, 2)}°C</strong>).`;
+      ? ` Fuso UTC-4: 12 UTC cai às 8h (mais frio), puxando a Compensada <strong>${fmt(Math.abs(src.diff_24h_mc), 2)}°C</strong> abaixo da 24h.`
+      : ` Fuso UTC-3: 24h e Compensada quase empatam (<strong>${fmtSigned(src.diff_24h_mc, 2)}°C</strong>).`;
 
-    takeaway.innerHTML = `<strong>O que acontece em ${cap.city} (${cap.uf}):</strong> ${periodNote}${tzExtra} Já o atalho <code>(máxima + mínima) ÷ 2</code> dá <strong>${fmtSigned(src.diff_mm_mc, 2)}°C a mais</strong> que a Média Compensada.`;
+    takeaway.innerHTML = `<strong>${cap.city} (${cap.uf}):</strong> ${periodNote}${tzExtra} <code>(máx+mín)÷2</code> fica <strong>${fmtSigned(src.diff_mm_mc, 2)}°C</strong> acima da Compensada.`;
   }
 
   // =========================================================================
@@ -605,12 +605,10 @@
       };
 
       const headline = isFlip
-        ? `Trocou o sinal: ${fmtSigned(pubAnom, 1)}°C no PDF vs. ${fmtSigned(mcAnom, 2)}°C na mesma conta`
-        : `+${fmt(pubAnom - mcAnom, 2)}°C a mais no desvio só pela fórmula`;
+        ? `Sinal invertido: ${fmtSigned(pubAnom, 1)}°C vs. ${fmtSigned(mcAnom, 2)}°C`
+        : `+${fmt(pubAnom - mcAnom, 2)}°C extras só pela fórmula`;
 
-      const caption = isFlip
-        ? `A média histórica de dezembro em Curitiba é ${fmt(c.official_normal, 1)}°C (Compensada). O boletim publicou ${fmt(c.official_mean, 1)}°C (+0,3°C) usando (máx+mín)÷2. Usando a mesma conta da histórica, o mês deu ${fmt(c.formulas.mc_inmet, 2)}°C (-0,49°C).`
-        : `Média histórica: ${fmt(c.official_normal, 1)}°C (Compensada). O boletim publicou ${fmt(c.official_mean, 1)}°C (${fmtSigned(pubAnom, 1)}°C). Na mesma conta da histórica, deu ${fmt(c.formulas.mc_inmet, 2)}°C (${fmtSigned(mcAnom, 2)}°C).`;
+      const caption = `Normal: ${fmt(c.official_normal, 1)}°C. PDF: ${fmt(c.official_mean, 1)}°C (${fmtSigned(pubAnom, 1)}°C). Na Compensada: ${fmt(c.formulas.mc_inmet, 2)}°C (${fmtSigned(mcAnom, 2)}°C).`;
 
       return `
         <article class="flip-card${isFlip ? " featured" : ""}">
@@ -739,9 +737,9 @@
 
     const takeaway = document.getElementById("bias-takeaway");
     if (isMM) {
-      takeaway.innerHTML = `<strong>Média nas 12 capitais: +0,85°C.</strong> Em todas as capitais testadas, <code>(máxima + mínima) ÷ 2</code> dá mais alto que a Média Compensada: de <strong>+0,36°C</strong> em Florianópolis (cidade litorânea, onde a temperatura varia menos entre dia e noite) até <strong>+1,10°C</strong> em São Paulo/Campo Grande e <strong>+1,40°C</strong> em Porto Velho.`;
+      takeaway.innerHTML = `<strong>Média nas 12 capitais: +0,85°C.</strong> Varia de <strong>+0,36°C</strong> em Florianópolis a <strong>+1,40°C</strong> em Porto Velho.`;
     } else {
-      takeaway.innerHTML = `<strong>Média nas 12 capitais: +0,02°C.</strong> No horário de Brasília (<strong>UTC-3</strong>), a Média das 24 horas e a Média Compensada quase se igualam (-0,17°C a +0,08°C). Já nas cidades 1 hora atrás (<strong>UTC-4</strong>, barras âmbar: Porto Velho +0,27°C, Campo Grande +0,24°C, Cuiabá +0,12°C), a leitura das 12 UTC cai às 8h locais e puxa a Compensada para baixo.`;
+      takeaway.innerHTML = `<strong>Média nas 12 capitais: +0,02°C.</strong> Em <strong>UTC-3</strong>, quase empatam (-0,17°C a +0,08°C). Em <strong>UTC-4</strong> (âmbar), 12 UTC cai às 8h e puxa a Compensada para baixo (+0,12°C a +0,27°C).`;
     }
   }
 
@@ -854,9 +852,9 @@
 
     const takeaway = document.getElementById("outage-takeaway");
     if (key === "inverno_2024") {
-      takeaway.innerHTML = `<strong>Inverno 2024:</strong> em 19 dos 95 dias, o sensor de Porto Velho (<code>A925</code>) deixou de gravar justamente entre 4h e 7h da manhã (as horas mais frias do dia), enquanto gravou 100% das tardes. Sem jogar fora os dias incompletos, a média horária sobe de <strong>${fmt(o.avg_24h_complete_days, 2)}°C</strong> para <strong>${fmt(o.avg_24h_all_rows, 2)}°C</strong> - exatamente os <strong>${fmt(o.official_mean, 1)}°C</strong> publicados pela sede de Brasília.`;
+      takeaway.innerHTML = `<strong>Inverno 2024:</strong> faltaram 19 madrugadas (4h-7h) em <code>A925</code>. Sem filtrar esses dias, a Média 24h sobe de <strong>${fmt(o.avg_24h_complete_days, 2)}°C</strong> para <strong>${fmt(o.avg_24h_all_rows, 2)}°C</strong> - exatamente os <strong>${fmt(o.official_mean, 1)}°C</strong> do PDF.`;
     } else {
-      takeaway.innerHTML = `<strong>Fevereiro 2025:</strong> o sensor <code>A925</code> só gravou entre 8h e 17h (sinal típico de bateria sem carga, operando só enquanto o painel solar gera energia). Como não há uma única leitura à noite, quem calcula a média direto no arquivo bruto encontra <strong>${fmt(o.avg_24h_raw_a925, 2)}°C</strong>, contra <strong>${fmt(o.official_conv_82824, 1)}°C</strong> na estação manual do aeroporto (<code>82824</code>).`;
+      takeaway.innerHTML = `<strong>Fev/2025:</strong> <code>A925</code> só gravou de 8h a 17h (painel solar sem bateria). A média bruta do CSV vai a <strong>${fmt(o.avg_24h_raw_a925, 2)}°C</strong>, contra <strong>${fmt(o.official_conv_82824, 1)}°C</strong> da estação manual <code>82824</code>.`;
     }
   }
 

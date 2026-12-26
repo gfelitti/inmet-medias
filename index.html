@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Caderno de estudo: médias de temperatura do INMET</title>
-  <meta name="description" content="Caderno de estudo aberto testando 9 fórmulas de média de temperatura nos arquivos horários do INMET contra os boletins oficiais, explicado passo a passo." />
+  <meta name="description" content="Teste direto de 9 fórmulas de temperatura média nos CSVs horários do INMET contra boletins oficiais." />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Caderno de estudo: médias de temperatura do INMET" />
-  <meta property="og:description" content="Como o INMET calcula a temperatura média? Teste direto nos dados brutos, simulador em 12 capitais e dúvidas em aberto." />
+  <meta property="og:description" content="Qual conta o INMET usa na prática? Teste nos dados brutos, simulador em 12 capitais e dúvidas em aberto." />
   <meta property="og:url" content="https://gfelitti.github.io/inmet-medias/" />
   <meta name="twitter:card" content="summary" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -21,22 +21,22 @@
     <div class="header-inner">
       <a class="brand" href="#topo">
         <img class="brand-mark" src="./favicon.svg" alt="" width="24" height="24" />
-        <span>inmet-medias · caderno de estudo</span>
+        <span>inmet-medias</span>
       </a>
       <nav class="top-nav" aria-label="Navegação principal">
-        <a href="#basico">O básico</a>
-        <a href="#formulas">As 3 contas</a>
-        <a href="#testes">O que testamos</a>
-        <a href="#colaterais">Desvios e falhas</a>
+        <a href="#basico">Básico</a>
+        <a href="#formulas">3 contas</a>
+        <a href="#testes">Testes</a>
+        <a href="#colaterais">Efeitos</a>
         <a href="#metodologia">Dados</a>
-        <a href="#duvidas">Dúvidas para seguir</a>
+        <a href="#duvidas">Dúvidas</a>
         <a class="nav-repo" href="https://github.com/gfelitti/inmet-medias" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
       </nav>
     </div>
   </header>
 
   <main id="topo">
-    <!-- ABERTURA DO CADERNO -->
+    <!-- ABERTURA -->
     <section class="hero">
       <div class="container">
         <h1>Caderno de estudo: qual média de temperatura o INMET usa?</h1>
@@ -44,116 +44,89 @@
         <div class="tldr-box" aria-label="Resumo rápido">
           <p class="tldr-label">TL;DR</p>
           <ul class="tldr-list">
-            <li><strong>A pista inicial:</strong> ex-funcionários do INMET disseram que o instituto usa uma conta chamada <strong>Média Compensada</strong>. Baixamos os arquivos horários brutos das estações e testamos essa e outras 8 contas contra os boletins oficiais do próprio INMET.</li>
-            <li><strong>O que bateu nos dados:</strong> não existe uma conta única. Muda conforme o tipo de estação e qual equipe do INMET faz o boletim:
-              nas <strong>estações manuais</strong> (convencionais) e nas <strong>médias históricas de 30 anos</strong> (Normais), vale a <strong>Média Compensada</strong>;
-              nos boletins de estação automática feitos pela <strong>sede de Brasília</strong> (5 casos de Porto Velho), bateu a <strong>média das 24 horas do dia</strong> (diferença média de só <code>0,03°C</code>);
-              nos boletins de estação automática feitos pelo <strong>escritório regional do Sul</strong> (Porto Alegre, Curitiba e Florianópolis), bateu a <strong>média simples da máxima com a mínima</strong> (diferença média de só <code>0,03°C</code>).</li>
-            <li><strong>O que isso mexe nos números:</strong> a média simples <code>(máxima + mínima) ÷ 2</code> dá quase sempre um número mais alto que a Média Compensada (em média <strong>+0,85°C</strong> a mais nas 12 capitais testadas). No Sul, o boletim usa essa média simples mas compara contra a média histórica feita com Média Compensada. Em Curitiba (dez/2024), isso trocou o sinal do resultado: o boletim disse <code>+0,3°C</code> acima da média, mas na mesma conta da histórica o mês ficou <code>-0,49°C</code> abaixo. Já em Porto Velho, quando o sensor falha de madrugada, a média das 24 horas sobe sozinha porque só sobram as horas quentes do dia.</li>
-            <li><strong>Em aberto:</strong> a amostra checada responde parte da pergunta e abre outras 5 sobre os demais escritórios regionais, fuso horário, troca de estações e falhas noturnas na rede inteira (<a href="#duvidas">listadas no fim</a>).</li>
+            <li><strong>Ponto de partida:</strong> ex-funcionários do INMET disseram que a regra é a Média Compensada. Testamos 9 fórmulas direto nos CSVs horários brutos contra os PDFs oficiais.</li>
+            <li><strong>Achado:</strong> não existe fórmula única. Manuais e médias históricas (Normais) usam <strong>Média Compensada</strong>; sede de Brasília (5 boletins de Porto Velho) usa <strong>Média das 24h</strong> (erro <code>0,03°C</code>); Regional Sul (3 CSVs + 6 boletins de 2025) usa <strong><code>(máx+mín) ÷ 2</code></strong> (erro <code>0,03°C</code>).</li>
+            <li><strong>Efeito nos números:</strong> <code>(máx+mín) ÷ 2</code> dá em média <code>+0,85°C</code> acima da Compensada. No Sul, comparar uma contra a outra inflou desvios (em Curitiba dez/2024, virou o sinal: <code>+0,3°C</code> no PDF vs. <code>-0,49°C</code> na mesma base). Em Porto Velho, falhas de madrugada subiram a Média 24h bruta.</li>
+            <li><strong>Status:</strong> caderno aberto. 5 perguntas ficaram sem resposta (<a href="#duvidas">no fim</a>).</li>
           </ul>
         </div>
 
-        <div class="verdict-grid" aria-label="O que os primeiros testes mostraram">
+        <div class="verdict-grid" aria-label="Resumo dos três padrões encontrados">
           <article class="verdict-card" data-formula="mc">
-            <span class="verdict-scope">Estações manuais e médias históricas (1961-2020)</span>
+            <span class="verdict-scope">Estações manuais e Normais (1961-2020)</span>
             <h2 class="verdict-formula">Média Compensada</h2>
-            <div class="verdict-eq">(máxima + mínima + 9h + 2 × 21h) ÷ 5</div>
-            <p class="verdict-desc">
-              Conta oficial das estações manuais antigas (os horários 9h e 21h valem para Brasília). Dá peso dobrado para a noite porque o ar passa mais horas fresco do que no pico de calor da tarde.
-            </p>
-            <div class="verdict-proof">
-              <strong>5 de 5 boletins de estações manuais</strong> ficam 0,45°C a 1,15°C abaixo de (máxima+mínima)÷2
-            </div>
+            <div class="verdict-eq">(máx + mín + 9h + 2×21h) ÷ 5</div>
+            <p class="verdict-desc">Peso 2 à noite (horário de Brasília) para compensar o pico rápido de calor da tarde.</p>
+            <div class="verdict-proof"><strong>5/5 manuais:</strong> 0,45°C a 1,15°C abaixo de (máx+mín)÷2</div>
           </article>
 
           <article class="verdict-card" data-formula="h24">
-            <span class="verdict-scope">Sede de Brasília · estação automática de Porto Velho</span>
+            <span class="verdict-scope">Sede em Brasília · automática A925</span>
             <h2 class="verdict-formula">Média das 24 horas</h2>
-            <div class="verdict-eq">(soma de todas as leituras horárias) ÷ total de leituras</div>
-            <p class="verdict-desc">
-              Nos 5 boletins feitos pela equipe central de Brasília com a estação automática de Porto Velho (<code>A925</code>), a Média Compensada não bateu. O que fechou a conta foi a média simples de todas as horas gravadas no período, mesmo quando faltavam horas de madrugada.
-            </p>
-            <div class="verdict-proof">
-              <strong>5 de 5 casos batem</strong> ao décimo · diferença média de <strong>0,03°C</strong>
-            </div>
+            <div class="verdict-eq">soma das leituras ÷ total de leituras</div>
+            <p class="verdict-desc">Média simples de todas as horas gravadas no período, sem descartar dias incompletos.</p>
+            <div class="verdict-proof"><strong>5/5 batem</strong> em 0,1°C · erro médio <strong>0,03°C</strong></div>
           </article>
 
           <article class="verdict-card" data-formula="mm">
-            <span class="verdict-scope">Regional Sul · automáticas de POA, Curitiba e Floripa</span>
-            <h2 class="verdict-formula">(máxima + mínima) ÷ 2</h2>
+            <span class="verdict-scope">Regional Sul · POA, Curitiba e Floripa</span>
+            <h2 class="verdict-formula">(máx + mín) ÷ 2</h2>
             <div class="verdict-eq">(máxima do dia + mínima do dia) ÷ 2</div>
-            <p class="verdict-desc">
-              Nos boletins do escritório regional do Sul, a temperatura média publicada é simplesmente a média entre a máxima e a mínima de cada dia. Na hora de dizer se o mês foi "acima" ou "abaixo" do normal, o boletim compara esse valor com a média histórica (que usa Média Compensada).
-            </p>
-            <div class="verdict-proof">
-              <strong>3 de 3 arquivos brutos + 6 de 6 boletins extras de 2025</strong> · diferença média <strong>0,03°C</strong>
-            </div>
+            <p class="verdict-desc">Média dos extremos, comparada no boletim contra a Normal (feita com Compensada).</p>
+            <div class="verdict-proof"><strong>3/3 CSVs + 6/6 PDFs 2025</strong> · erro médio <strong>0,03°C</strong></div>
           </article>
         </div>
       </div>
     </section>
 
-    <!-- SEÇÃO 0: O BÁSICO EM 4 CARTÕES -->
+    <!-- O BÁSICO -->
     <section class="section" id="basico">
       <div class="container">
-        <h2>Antes dos números: 4 coisas para entender sem jargão</h2>
-        <p class="section-intro">
-          Os arquivos e PDFs do INMET misturam siglas e termos técnicos. Aqui está a tradução direta do que aparece no resto do caderno:
-        </p>
-
+        <h2>4 termos básicos sem jargão</h2>
         <div class="basics-grid">
           <div class="basic-card">
-            <h3>1. Estação manual (convencional) vs. estação automática</h3>
-            <p>
-              Na <strong>estação convencional</strong>, um técnico vai ao abrigo meteorológico ler os termômetros manualmente 3 vezes por dia (manhã, tarde e noite) e anota a máxima e a mínima. Na <strong>estação automática</strong> (códigos com a letra <code>A</code>, como <code>A801</code>), um sensor eletrônico grava a temperatura sozinho de hora em hora, 24 vezes por dia.
-            </p>
+            <h3>Manual (convencional) vs. Automática</h3>
+            <p>Na manual, um técnico lê o termômetro 3 vezes ao dia. Na automática (código com <code>A</code>, ex.: <code>A801</code>), um sensor grava de hora em hora.</p>
           </div>
           <div class="basic-card">
-            <h3>2. O que é a "Normal Climatológica"</h3>
-            <p>
-              É a <strong>média histórica de 30 anos</strong> de uma cidade (por exemplo, de 1991 a 2020), usada pelo INMET como régua de comparação. Quando um boletim diz "fevereiro ficou 2°C acima da média", ele está comparando o mês atual com essa régua. Como quase todo esse histórico veio de estações manuais, a régua foi calculada usando <strong>Média Compensada</strong>.
-            </p>
+            <h3>Normal Climatológica</h3>
+            <p>Média histórica de 30 anos (ex.: 1991-2020) usada como régua. Veio das estações manuais, então usa <strong>Média Compensada</strong>.</p>
           </div>
           <div class="basic-card">
-            <h3>3. Quem assina os boletins: Sede (CAPRE) vs. Regionais (DISME)</h3>
-            <p>
-              O INMET tem uma equipe central em Brasília chamada <strong>CAPRE</strong> (Centro de Análise e Previsão do Tempo) e escritórios regionais chamados <strong>DISME</strong> (Distritos de Meteorologia). O <strong>6º DISME</strong> é o escritório regional do Sul (RS, SC e PR). Nos PDFs, cada equipe faz seu próprio boletim.
-            </p>
+            <h3>Sede (CAPRE) vs. Regionais (DISME)</h3>
+            <p><strong>CAPRE</strong> é a equipe central em Brasília. <strong>DISME</strong> são escritórios regionais (o <strong>6º DISME</strong> cobre o Sul). Cada equipe faz seus PDFs.</p>
           </div>
           <div class="basic-card">
-            <h3>4. Por que os arquivos usam horário UTC</h3>
-            <p>
-              Meteorologia no mundo inteiro usa um relógio único chamado <strong>UTC</strong> (o horário de Londres sem horário de verão) para não misturar fusos. Em Brasília (<code>UTC-3</code>), o relógio local está 3 horas atrás do UTC: <code>12 UTC</code> = <strong>9h da manhã</strong> e <code>24 UTC</code> = <strong>21h</strong>. Em Porto Velho ou Cuiabá (<code>UTC-4</code>), está 4 horas atrás: <code>12 UTC</code> = <strong>8h da manhã</strong> e <code>24 UTC</code> = <strong>20h</strong>.
-            </p>
+            <h3>Horário UTC nos arquivos</h3>
+            <p>Relógio padrão sem fuso. Em Brasília (<code>UTC-3</code>), <code>12 UTC</code> = 9h e <code>24 UTC</code> = 21h. Em Porto Velho/Cuiabá (<code>UTC-4</code>), <code>12 UTC</code> = 8h e <code>24 UTC</code> = 20h.</p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- SEÇÃO 1: COMO AS TRÊS CONTAS SE COMPORTAM -->
+    <!-- SEÇÃO 1: SIMULADOR 24H -->
     <section class="section" id="formulas">
       <div class="container">
-        <h2>1. Por que as três fórmulas dão números diferentes no mesmo dia?</h2>
+        <h2>1. Por que as 3 contas divergem no mesmo dia</h2>
         <p class="section-intro">
-          Pense em um dia comum: o calor máximo acontece por pouco tempo no meio da tarde (umas 14h-16h). Já o ar mais fresco dura a noite inteira e toda a madrugada. Se você faz a conta simples <code>(máxima + mínima) ÷ 2</code>, o pico rápido da tarde pesa metade da média e puxa o resultado para cima. A <strong>Média Compensada</strong> tenta corrigir isso dando peso 2 para a noite (21h de Brasília), e a <strong>Média das 24 horas</strong> usa todas as horas do relógio. Escolha uma capital abaixo para ver as três contas funcionando sobre dados reais de 2024:
+          O pico de calor dura poucas horas à tarde; o frio noturno dura bem mais. Por isso <code>(máx + mín) ÷ 2</code> quase sempre dá mais alto que a média das 24 horas. Teste em 12 capitais (dias completos de 2024):
         </p>
 
         <div class="panel">
           <div class="control-bar">
             <div class="city-chips" id="sim-city-chips" role="tablist" aria-label="Escolha uma capital"></div>
             <div class="segmented" role="group" aria-label="Modo do simulador">
-              <button type="button" class="seg-btn active" id="sim-mode-annual" data-mode="annual">Média do ano (2024)</button>
-              <button type="button" class="seg-btn" id="sim-mode-day" data-mode="day">Exemplo de 1 dia real</button>
+              <button type="button" class="seg-btn active" id="sim-mode-annual" data-mode="annual">Média 2024</button>
+              <button type="button" class="seg-btn" id="sim-mode-day" data-mode="day">1 dia real</button>
             </div>
           </div>
 
           <div class="legend-row" aria-label="Legenda do gráfico">
             <span class="legend-item"><span class="swatch-line" style="background: var(--ink);"></span> Temperatura hora a hora</span>
-            <span class="legend-item"><span class="swatch-line" style="background: var(--mm);"></span> Média Simples (máx+mín)÷2</span>
-            <span class="legend-item"><span class="swatch-line" style="background: var(--h24);"></span> Média das 24 horas</span>
-            <span class="legend-item"><span class="swatch-line" style="background: var(--mc);"></span> Média Compensada</span>
-            <span class="legend-item"><span class="swatch-dot" style="background: var(--mc);"></span> Duas horas fixas usadas na Compensada</span>
+            <span class="legend-item"><span class="swatch-line" style="background: var(--mm);"></span> (máx+mín)÷2</span>
+            <span class="legend-item"><span class="swatch-line" style="background: var(--h24);"></span> Média 24h</span>
+            <span class="legend-item"><span class="swatch-line" style="background: var(--mc);"></span> Compensada</span>
+            <span class="legend-item"><span class="swatch-dot" style="background: var(--mc);"></span> Pontos fixos da Compensada</span>
           </div>
 
           <div class="chart-wrap" id="sim-chart" aria-label="Gráfico interativo da curva horária de temperatura"></div>
@@ -162,30 +135,29 @@
           <div class="sim-takeaway" id="sim-takeaway"></div>
         </div>
 
-        <aside class="open-questions" aria-label="Dúvidas levantadas por esta seção">
-          <p class="open-questions-title">Dúvidas que esse teste levantou</p>
+        <aside class="open-questions" aria-label="Dúvidas levantadas">
+          <p class="open-questions-title">Dúvidas levantadas</p>
           <ul>
-            <li><strong>Fuso de 1 hora a menos (UTC-4):</strong> em Porto Velho, Cuiabá e Campo Grande, a leitura fixa das 12 UTC cai às 8h da manhã (quando ainda está bem mais frio que às 9h). Por isso a Média Compensada fica sempre abaixo da média real das 24 horas. Nas médias históricas (Normais) dessas capitais, o INMET mantém 12 UTC / 24 UTC fixo ou ajusta para 9h / 21h locais?</li>
-            <li><strong>No horário de Brasília (UTC-3) quase empata:</strong> em Porto Alegre, Curitiba, São Paulo, Brasília e Goiânia, a Média das 24 horas e a Média Compensada diferem em menos de 0,1°C no ano inteiro. A diferença grande só aparece quando alguém usa <code>(máxima + mínima) ÷ 2</code> ou quando faltam horas no dia?</li>
+            <li><strong>Fuso UTC-4:</strong> em Porto Velho, Cuiabá e Campo Grande, <code>12 UTC</code> cai às 8h (mais frio) e puxa a Compensada para baixo da 24h. As Normais dessas capitais usam 12/24 UTC fixo ou 9h/21h locais?</li>
+            <li><strong>UTC-3 quase empata:</strong> no horário de Brasília, 24h e Compensada diferem menos de 0,1°C no ano. A distorção grande só nasce com <code>(máx+mín)÷2</code> ou dias incompletos?</li>
           </ul>
         </aside>
       </div>
     </section>
 
-    <!-- SEÇÃO 2: TESTES NOS DADOS BRUTOS -->
+    <!-- SEÇÃO 2: TESTES -->
     <section class="section" id="testes">
       <div class="container">
-        <h2>2. O teste: qual conta fecha com os boletins oficiais?</h2>
+        <h2>2. O teste nos 8 boletins com CSV bruto</h2>
         <p class="section-intro">
-          Para descobrir o que o INMET faz na prática, pegamos 8 boletins oficiais que dizem exatamente qual estação automática foi usada e publicam uma temperatura média do mês (ou da estação do ano). Baixamos os arquivos horários brutos dessas mesmas estações, rodamos 9 fórmulas diferentes e comparamos o resultado com o número publicado no PDF.
-          No gráfico abaixo, <strong>a linha central (0,0°C) é o número oficial do INMET</strong> - quanto mais perto do zero a bolinha cair, mais exata é aquela fórmula.
+          Rodamos 9 fórmulas nos CSVs das mesmas estações e datas citadas nos PDFs oficiais. A linha central <code>0,0°C</code> é o número publicado pelo INMET.
         </p>
 
         <div class="panel">
           <div class="control-bar">
             <div>
-              <p class="panel-title">Quanto cada fórmula errou em relação ao número publicado pelo INMET (°C)</p>
-              <p class="panel-subtitle">Clique nos filtros à direita para ver os boletins de Brasília separados dos do Sul</p>
+              <p class="panel-title">Erro de cada fórmula vs. PDF oficial (°C)</p>
+              <p class="panel-subtitle">Filtre para separar Brasília (sede) e Regional Sul</p>
             </div>
             <div class="segmented" role="group" aria-label="Filtrar casos testados">
               <button type="button" class="seg-btn active" id="filter-all" data-filter="ALL">Todos (8)</button>
@@ -197,10 +169,10 @@
           <div class="score-row" id="audit-scoreboard"></div>
 
           <div class="legend-row">
-            <span class="legend-item"><span class="swatch-dot" style="background: var(--h24);"></span> Média das 24 horas</span>
-            <span class="legend-item"><span class="swatch-dot" style="background: var(--mc);"></span> Média Compensada</span>
-            <span class="legend-item"><span class="swatch-dot" style="background: var(--mm);"></span> (máxima + mínima) ÷ 2</span>
-            <span class="legend-item"><span class="swatch-dot" style="background: var(--syn);"></span> Média de 3 horários fixos (com peso 2 à noite)</span>
+            <span class="legend-item"><span class="swatch-dot" style="background: var(--h24);"></span> Média 24h</span>
+            <span class="legend-item"><span class="swatch-dot" style="background: var(--mc);"></span> Compensada</span>
+            <span class="legend-item"><span class="swatch-dot" style="background: var(--mm);"></span> (máx+mín)÷2</span>
+            <span class="legend-item"><span class="swatch-dot" style="background: var(--syn);"></span> 3 horários fixos</span>
           </div>
 
           <div class="chart-wrap" id="audit-chart"></div>
@@ -209,8 +181,8 @@
             <table id="audit-table">
               <thead>
                 <tr>
-                  <th>Quem publicou</th>
-                  <th>Boletim testado</th>
+                  <th>Equipe</th>
+                  <th>Boletim</th>
                   <th class="num">Oficial</th>
                   <th class="num">Média 24h</th>
                   <th class="num">Compensada</th>
@@ -222,46 +194,41 @@
               <tbody id="audit-tbody"></tbody>
             </table>
           </div>
-          <p class="panel-subtitle" style="margin-top: 10px;">
-            Clique em qualquer linha da tabela para abrir todas as 9 fórmulas testadas, o percentual de horas gravadas e a checagem de chuva daquele período.
-          </p>
+          <p class="panel-subtitle" style="margin-top: 10px;">Clique em uma linha para abrir as 9 fórmulas, horas gravadas e chuva.</p>
         </div>
 
         <div class="panel subtabs-wrap">
           <div class="control-bar" style="margin-bottom: 12px;">
             <div>
-              <p class="panel-title">Checagens extras direto nos textos dos PDFs</p>
-              <p class="panel-subtitle">Mesmo sem o CSV horário de meses mais recentes de 2025, basta somar a mínima e a máxima do próprio boletim e dividir por 2 para ver o padrão</p>
+              <p class="panel-title">Checagens extras nos PDFs</p>
+              <p class="panel-subtitle">Conferência direta com a mínima e a máxima publicadas no próprio texto</p>
             </div>
             <div class="segmented" role="group" aria-label="Checagens extras">
-              <button type="button" class="seg-btn active" id="extra-tab-sul" data-extra="sul">Regional Sul · 6 boletins de 2025</button>
-              <button type="button" class="seg-btn" id="extra-tab-conv" data-extra="conv">Estações manuais · 5 boletins</button>
+              <button type="button" class="seg-btn active" id="extra-tab-sul" data-extra="sul">Sul · 6 PDFs (2025)</button>
+              <button type="button" class="seg-btn" id="extra-tab-conv" data-extra="conv">Manuais · 5 PDFs</button>
             </div>
           </div>
           <div id="extra-table-wrap" class="table-wrap" style="margin-top: 8px;"></div>
         </div>
 
-        <aside class="open-questions" aria-label="Dúvidas levantadas pelos 8 testes">
-          <p class="open-questions-title">Dúvidas que esse teste levantou</p>
+        <aside class="open-questions" aria-label="Dúvidas levantadas">
+          <p class="open-questions-title">Dúvidas levantadas</p>
           <ul>
-            <li><strong>Amostra da sede de Brasília:</strong> os 5 boletins de estação automática assinados por Brasília que achamos são todos de Porto Velho (<code>A925</code>). A equipe central usa a Média das 24 horas em outras capitais (Brasília <code>A001</code>, Cuiabá <code>A901</code>, Manaus, Belém) ou muda por estação?</li>
-            <li><strong>O resto do país:</strong> vimos que os escritórios regionais de Fortaleza e São Paulo nem divulgam uma temperatura média única nos boletins de automáticas (só publicam média das mínimas e média das máximas). O que fazem os outros escritórios regionais - e qual conta entra na média anual do Brasil inteiro?</li>
+            <li><strong>Brasília fora de Porto Velho:</strong> os 5 casos da sede são todos da <code>A925</code>. Ela usa Média 24h em outras automáticas?</li>
+            <li><strong>Outros regionais:</strong> Fortaleza e SP nem publicam média única em automáticas. O que fazem as outras regionais e o balanço nacional?</li>
           </ul>
         </aside>
       </div>
     </section>
 
-    <!-- SEÇÃO 3: EFEITOS COLATERAIS QUE APARECERAM NOS DADOS -->
+    <!-- SEÇÃO 3: EFEITOS COLATERAIS -->
     <section class="section" id="colaterais">
       <div class="container">
-        <h2>3. Dois efeitos colaterais que apareceram no meio das contas</h2>
-        <p class="section-intro">
-          Ao conferir os números, apareceram dois problemas práticos que não estavam na pergunta original: o primeiro acontece quando se compara uma fórmula com outra; o segundo, quando o sensor falha de madrugada.
-        </p>
+        <h2>3. Dois efeitos colaterais nos números</h2>
 
-        <h3>A. Misturar fórmulas no Sul: comparar média simples contra média histórica compensada</h3>
-        <p class="section-intro" style="margin-bottom: 20px;">
-          Nos 3 boletins da Regional Sul abaixo, o mês foi calculado com <code>(máxima + mínima) ÷ 2</code>, mas a comparação ("acima" ou "abaixo" do normal) foi feita subtraindo a média histórica de 1991-2020 (que usa Média Compensada). Como a média simples é naturalmente mais alta, a diferença para a histórica sobe artificialmente:
+        <h3>A. Sul: média simples contra Normal compensada</h3>
+        <p class="section-intro" style="margin-bottom: 18px;">
+          Nos 3 boletins do Sul, o mês usa <code>(máx+mín)÷2</code> e o desvio subtrai a Normal (Compensada):
         </p>
 
         <div class="flip-grid" id="anomaly-flip-cards"></div>
@@ -269,8 +236,8 @@
         <div class="panel">
           <div class="control-bar">
             <div>
-              <p class="panel-title">Quanto muda a temperatura em 12 capitais só trocando a fórmula (dias completos de 2024)</p>
-              <p class="panel-subtitle" id="bias-chart-subtitle">Quanto (máxima + mínima) ÷ 2 fica acima da Média Compensada na mesma estação</p>
+              <p class="panel-title">Diferença entre fórmulas em 12 capitais (dias completos de 2024)</p>
+              <p class="panel-subtitle" id="bias-chart-subtitle">Quanto (máx+mín)÷2 supera a Compensada na mesma estação</p>
             </div>
             <div class="segmented" role="group" aria-label="Comparação entre fórmulas">
               <button type="button" class="seg-btn active" id="bias-mode-mm" data-bias="mm">(Máx+Mín)÷2 − Compensada</button>
@@ -284,12 +251,12 @@
         <div class="panel" style="margin-top: 28px;">
           <div class="control-bar">
             <div>
-              <p class="panel-title">B. O que acontece na Média das 24 horas quando o sensor falha de madrugada (Porto Velho)</p>
-              <p class="panel-subtitle">Se a estação deixa de gravar nas horas mais frias da noite e ninguém filtra esses dias, a média sobe sozinha</p>
+              <p class="panel-title">B. Falhas de madrugada na Média 24h (Porto Velho · A925)</p>
+              <p class="panel-subtitle">Sem leituras nas horas frias, a média horária bruta sobe sozinha</p>
             </div>
             <div class="segmented" role="group" aria-label="Período com falhas noturnas">
-              <button type="button" class="seg-btn active" id="outage-inv24" data-outage="inverno_2024">Inverno 2024 (19 madrugadas sem dado)</button>
-              <button type="button" class="seg-btn" id="outage-fev25" data-outage="fev_2025">Fevereiro 2025 (zero leitura à noite)</button>
+              <button type="button" class="seg-btn active" id="outage-inv24" data-outage="inverno_2024">Inverno 2024 (19 madrugadas)</button>
+              <button type="button" class="seg-btn" id="outage-fev25" data-outage="fev_2025">Fev 2025 (0% à noite)</button>
             </div>
           </div>
 
@@ -298,57 +265,44 @@
           <div class="sim-takeaway" id="outage-takeaway"></div>
         </div>
 
-        <aside class="open-questions" aria-label="Dúvidas levantadas pelos efeitos colaterais">
-          <p class="open-questions-title">Dúvidas que esse teste levantou</p>
+        <aside class="open-questions" aria-label="Dúvidas levantadas">
+          <p class="open-questions-title">Dúvidas levantadas</p>
           <ul>
-            <li><strong>Quando uma estação manual para de funcionar:</strong> em Porto Alegre, a estação manual (<code>83967</code>) parou de registrar mínimas/máximas em dez/2024 e o boletim migrou para a automática (<code>A801</code>) usando <code>(máxima+mínima)÷2</code>. Em quantas outras cidades isso aconteceu sem ajuste de fórmula?</li>
-            <li><strong>Quantas estações têm falhas noturnas?</strong> Em fevereiro de 2025, Porto Velho (<code>A925</code>) só gravou enquanto tinha sol (08h às 17h), sinal típico de bateria fraca dependendo só do painel solar. Em quantas das 564 estações automáticas da rede (2000-2025) isso acontece?</li>
+            <li><strong>Migração de estação:</strong> quantas capitais trocaram estação manual por automática (como POA em dez/2024) e passaram a misturar fórmulas sem aviso?</li>
+            <li><strong>Escala das panes noturnas:</strong> em quantas das 564 automáticas (2000-2025) a bateria falha à noite como em <code>A925</code>?</li>
           </ul>
         </aside>
       </div>
     </section>
 
-    <!-- SEÇÃO 4: ORIGEM DOS DADOS E METODOLOGIA -->
+    <!-- SEÇÃO 4: DADOS E METODOLOGIA -->
     <section class="section" id="metodologia">
       <div class="container">
-        <h2>4. De onde vêm os dados e como fizemos a conta</h2>
-        <p class="section-intro">
-          Todos os dados são públicos e vêm direto do próprio INMET. Cruzamos as tabelas horárias brutas de cada estação com os PDFs dos balanços oficiais publicados no portal do instituto.
-        </p>
+        <h2>4. Origem dos dados e metodologia</h2>
 
         <div class="method-grid">
           <div>
-            <h3>Origem dos dados (2 fontes oficiais do INMET)</h3>
+            <h3>De onde vêm os dados</h3>
             <ul class="method-list">
-              <li><strong>Arquivos horários das estações automáticas (CSVs):</strong> baixados do <a href="https://portal.inmet.gov.br/dadoshistoricos" target="_blank" rel="noopener noreferrer">Portal de Dados Históricos do INMET</a> (anos de 2022, 2023, 2024 e jan-fev/2025). Cada linha é uma hora do dia em horário UTC. Usamos 4 colunas: chuva na hora, temperatura instantânea, temperatura máxima na hora anterior e temperatura mínima na hora anterior. Células vazias e erros de sensor (<code>-9999</code>) foram removidos.</li>
-              <li><strong>Boletins oficiais e Normais Climatológicas (PDFs):</strong> publicados em <code>portal.inmet.gov.br/uploads/</code> (com links ao lado). De cada PDF, anotamos o código da estação usada, qual equipe assinou (sede de Brasília / CAPRE ou Regional Sul / 6º DISME), as datas exatas, a média publicada, Tmín/Tmáx, chuva total e a média histórica (Normal) usada na comparação.</li>
+              <li><strong>CSVs horários (INMET):</strong> <a href="https://portal.inmet.gov.br/dadoshistoricos" target="_blank" rel="noopener noreferrer">portal.inmet.gov.br/dadoshistoricos</a> (2022-fev/2025). Colunas: chuva, temperatura instantânea, máxima e mínima da hora (UTC). Vazios e <code>-9999</code> descartados.</li>
+              <li><strong>PDFs oficiais (INMET):</strong> balanços e Normais em <code>portal.inmet.gov.br/uploads/</code> (links ao lado). Extraímos estação, equipe, datas, média oficial, Tmín/Tmáx, chuva e Normal.</li>
             </ul>
 
-            <h3 style="margin-top: 22px;">Metodologia passo a passo</h3>
+            <h3 style="margin-top: 20px;">Como testamos</h3>
             <ol class="method-list">
-              <li><strong>Testar 4 jeitos de "fechar o dia":</strong> dia no relógio UTC (<code>00h-23h UTC</code>), dia UTC deslocado (<code>01h-24h UTC</code>), dia no horário local da cidade (<code>UTC-3</code> ou <code>UTC-4</code>) e o dia meteorológico padrão de <code>13h UTC</code> de um dia até <code>12h UTC</code> do dia seguinte (usado para fechar chuva e temperatura mínima - conferimos batendo a chuva oficial ao décimo, como <code>281,0 mm</code> em Curitiba fev/2025).</li>
-              <li><strong>Rodar 9 fórmulas candidatas em cada boletim:</strong>
-                Média das 24 horas (de todas as horas juntas e pela média de cada dia);
-                Média Compensada oficial <code>(máx + mín + 12UTC + 2×24UTC) ÷ 5</code> em 3 variantes de horário (com <code>24 UTC</code> na meia-noite seguinte, às <code>23 UTC</code> do mesmo dia, e ajustada para 9h/21h locais);
-                Média simples <code>(máx + mín) ÷ 2</code> (no dia UTC e combinando máxima UTC com mínima da janela 13-12 UTC);
-                e 3 médias clássicas de horários fixos (<code>12+18+24 UTC</code> com e sem peso 2 à noite, e <code>00+06+12+18 UTC</code>).</li>
-              <li><strong>Como medimos qual fórmula bateu:</strong> calculamos o erro médio absoluto (média das diferenças sem sinal), o maior erro encontrado e quantos casos batem exatamente com o número publicado depois de arredondar para 1 casa decimal (ex.: <code>27,63°C</code> → <code>27,6°C</code>).</li>
-              <li><strong>Filtro nas 12 capitais (2024):</strong> no simulador da Seção 1 e no gráfico de barras da Seção 3, entraram apenas <strong>dias com as 24 horas completas</strong> (mais a meia-noite do dia seguinte) para medir só a diferença entre as fórmulas, sem mistura com falhas de sensor. Na parte de Porto Velho (<code>A925</code>), fizemos justamente a comparação entre todos os dados vs. só dias completos.</li>
-              <li><strong>Limite desta versão:</strong> só entraram na checagem por CSV bruto os boletins que informam qual estação automática foi usada e publicam uma temperatura média única (sede de Brasília e Regional Sul).</li>
+              <li><strong>4 janelas de dia:</strong> <code>00-23 UTC</code>, <code>01-24 UTC</code>, horário local e <code>13-12 UTC</code> (padrão de chuva/mínima, validado batendo a chuva oficial ao décimo).</li>
+              <li><strong>9 fórmulas:</strong> Média 24h (bruta e por dia); Compensada em 3 horários (<code>00 UTC D+1</code>, <code>23 UTC</code>, local <code>9h/21h</code>); <code>(máx+mín)÷2</code> (UTC e híbrida com mín <code>13-12 UTC</code>); e 3 médias de horários fixos.</li>
+              <li><strong>Critério:</strong> erro médio absoluto, erro máximo e acerto exato em <code>0,1°C</code>.</li>
+              <li><strong>12 capitais (2024):</strong> só dias completos 24/24h (+ 00 UTC seguinte) para isolar a fórmula de falhas de sensor.</li>
             </ol>
 
-            <h3 style="margin-top: 22px;">Como reproduzir localmente</h3>
-            <p class="section-intro" style="margin-bottom: 10px; font-size: 14.5px;">
-              O arquivo <code>data/audit_data.json</code> que alimenta todos os gráficos é gerado do zero por <code>scripts/build_dataset.py</code> em Python 3 puro, sem precisar instalar nenhuma biblioteca.
-            </p>
             <pre class="code-block"><code>git clone https://github.com/gfelitti/inmet-medias.git
 cd inmet-medias
-# Baixe os CSVs anuais do INMET em ./raw_csvs e rode:
 python3 scripts/build_dataset.py --csv-dir ./raw_csvs</code></pre>
           </div>
 
           <div>
-            <h3>PDFs e documentos oficiais consultados</h3>
+            <h3>PDFs consultados</h3>
             <ul class="source-list" id="sources-list"></ul>
           </div>
         </div>
@@ -359,17 +313,13 @@ python3 scripts/build_dataset.py --csv-dir ./raw_csvs</code></pre>
     <section class="section" id="duvidas">
       <div class="container">
         <h2>5. Dúvidas para seguir</h2>
-        <p class="section-intro">
-          Os dados fecham a conta nos 8 casos testados, mas deixam em aberto cinco perguntas para continuar este caderno:
-        </p>
-
         <div class="panel">
           <ol class="method-list" style="margin-top: 0; font-size: 15px;">
-            <li><strong>A sede de Brasília usa a Média das 24 horas fora de Porto Velho?</strong> Os 5 casos de automática da equipe central aqui são todos de Porto Velho (<code>A925</code>). Falta testar boletins de Brasília que usem outras estações automáticas (como Brasília <code>A001</code>, Cuiabá <code>A901</code>, Manaus e Belém).</li>
-            <li><strong>O que fazem os outros escritórios regionais e o balanço nacional?</strong> Vimos sede de Brasília (Média 24h), Regional Sul (<code>(máx+mín)÷2</code>) e regionais de Fortaleza/SP (que nem publicam média única). Falta mapear o resto do país e checar qual conta gera a média anual do Brasil inteiro (como os 25,02°C de 2024).</li>
-            <li><strong>Como o fuso UTC-4 entra nas médias históricas (Normais)?</strong> Em Porto Velho, Cuiabá e Campo Grande, 12 UTC cai às 8h locais e puxa a Média Compensada para baixo da Média 24h. As Normais dessas capitais usam 12 UTC / 24 UTC fixo ou ajustam para 9h / 21h locais?</li>
-            <li><strong>Onde mais houve troca de fórmula quando a estação manual parou?</strong> Quando uma convencional deixa de medir (como Porto Alegre <code>83967</code> em dez/2024), quantos boletins passam a comparar <code>(máx+mín)÷2</code> da automática contra a Normal de Média Compensada sem aviso?</li>
-            <li><strong>Qual o tamanho real das falhas noturnas na rede?</strong> Varrer todas as 564 estações automáticas (2000-2025) para medir quantos meses têm apagões noturnos como o de Porto Velho (<code>A925</code>), conferir o campo diário <code>TEMP_MED</code> da API do INMET e definir um mínimo de horas por dia para limpar esse ruído.</li>
+            <li><strong>Sede em Brasília fora de <code>A925</code>:</strong> usa Média 24h em outras automáticas (<code>A001</code>, <code>A901</code>, Manaus, Belém)?</li>
+            <li><strong>Resto do país e média nacional:</strong> qual fórmula usam os outros escritórios regionais e o balanço anual do Brasil (ex.: 25,02°C em 2024)?</li>
+            <li><strong>Fuso UTC-4 nas Normais:</strong> Porto Velho, Cuiabá e Campo Grande usam 12/24 UTC fixo ou 9h/21h locais?</li>
+            <li><strong>Troca de manual para automática:</strong> em quantas cidades a substituição misturou <code>(máx+mín)÷2</code> contra a Normal compensada?</li>
+            <li><strong>Panes noturnas nas 564 estações (2000-2025):</strong> quantos meses sofrem apagão à noite como <code>A925</code>, o que devolve o <code>TEMP_MED</code> da API do INMET e qual corte mínimo de horas/dia limpa isso?</li>
           </ol>
         </div>
       </div>
@@ -378,8 +328,8 @@ python3 scripts/build_dataset.py --csv-dir ./raw_csvs</code></pre>
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span>Caderno de estudo em aberto · Dados e boletins: INMET (MAPA)</span>
-      <span>Código e JSON em <a href="https://github.com/gfelitti/inmet-medias" target="_blank" rel="noopener noreferrer">github.com/gfelitti/inmet-medias</a></span>
+      <span>Caderno de estudo · Dados: INMET</span>
+      <span><a href="https://github.com/gfelitti/inmet-medias" target="_blank" rel="noopener noreferrer">github.com/gfelitti/inmet-medias</a></span>
     </div>
   </footer>
 
