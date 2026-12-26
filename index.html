@@ -27,6 +27,7 @@
         <a href="#formulas">As fórmulas</a>
         <a href="#testes">O que testamos</a>
         <a href="#colaterais">Desvios e falhas</a>
+        <a href="#metodologia">Dados e metodologia</a>
         <a href="#duvidas">Dúvidas para seguir</a>
         <a class="nav-repo" href="https://github.com/gfelitti/inmet-medias" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
       </nav>
@@ -265,15 +266,62 @@
       </div>
     </section>
 
-    <!-- SEÇÃO 4: DÚVIDAS PARA SEGUIR & FONTES -->
-    <section class="section" id="duvidas">
+    <!-- SEÇÃO 4: ORIGEM DOS DADOS E METODOLOGIA -->
+    <section class="section" id="metodologia">
       <div class="container">
-        <h2>4. Dúvidas para seguir</h2>
+        <h2>4. De onde vêm os dados e qual foi a metodologia</h2>
         <p class="section-intro">
-          O levantamento até aqui fecha a conta nos 8 casos testados, mas deixa em aberto cinco perguntas que valem o próximo passo deste caderno:
+          Todos os dados usados aqui são públicos e vêm direto do próprio INMET. Cruzamos os arquivos horários brutos de cada estação automática com os PDFs de balanços oficiais publicados no portal do instituto.
         </p>
 
-        <div class="panel" style="margin-bottom: 24px;">
+        <div class="method-grid">
+          <div>
+            <h3>Origem dos dados (2 fontes oficiais do INMET)</h3>
+            <ul class="method-list">
+              <li><strong>CSVs horários brutos da rede automática:</strong> arquivos anuais baixados do <a href="https://portal.inmet.gov.br/dadoshistoricos" target="_blank" rel="noopener noreferrer">Portal de Dados Históricos do INMET</a> (2022, 2023, 2024 e jan-fev/2025). Usamos 4 colunas: precipitação horária, temperatura do ar instantânea (<code>t_air</code>), temperatura máxima na hora anterior (<code>t_max_h</code>) e mínima na hora anterior (<code>t_min_h</code>), todas em horário UTC. Células vazias e valores sentinela (<code>-9999</code>) foram descartados.</li>
+              <li><strong>Boletins oficiais e Normais Climatológicas:</strong> PDFs e notas técnicas publicados em <code>portal.inmet.gov.br/uploads/</code> (listados ao lado). Extraímos de cada boletim o código exato da estação, o intervalo de datas, a média oficial publicada, Tmín/Tmáx médias, chuva acumulada e a Normal Climatológica usada como referência.</li>
+            </ul>
+
+            <h3 style="margin-top: 22px;">Como a conta foi feita</h3>
+            <ol class="method-list">
+              <li><strong>4 janelas diárias testadas:</strong> dia UTC (<code>00-23Z</code>), dia UTC deslocado (<code>01-24Z</code>), dia no horário local da capital (<code>UTC-3</code> ou <code>UTC-4</code>) e janela sinótica <code>13-12 UTC</code> (padrão OMM/INMET para leitura de chuva e mínima às 12 UTC, validado conferindo a chuva oficial do boletim - por exemplo, <code>281,0 mm</code> em Curitiba fev/2025).</li>
+              <li><strong>9 fórmulas candidatas rodadas em cada caso:</strong>
+                <code>AVG 24h</code> (média de todas as horas válidas e média das médias diárias);
+                <code>Média Compensada</code> padrão <code>(Tmáx + Tmín + T12Z + 2·T24Z) ÷ 5</code> com <code>T24 = 00Z</code> do dia seguinte, mais duas variações (<code>T24 = 23Z</code> e horário local <code>9h/21h</code>);
+                <code>(Tmáx + Tmín) ÷ 2</code> em janela UTC e híbrida (<code>Tmáx_UTC + Tmín_13-12Z</code>);
+                e três fórmulas sinóticas: <code>(T12+T18+T24) ÷ 3</code>, <code>(T12+T18+2·T24) ÷ 4</code> e <code>(T00+T06+T12+T18) ÷ 4</code>.</li>
+              <li><strong>Critério de comparação:</strong> erro médio absoluto (<code>MAE</code>), erro máximo e contagem de acertos exatos quando arredondado para 1 casa decimal (<code>0,1°C</code>, formato usado nos boletins).</li>
+              <li><strong>Filtro nas 12 capitais (2024):</strong> no simulador da Seção 1 e no gráfico de diferença entre fórmulas da Seção 3, usamos apenas <strong>dias completos 24/24h</strong> (todas as 24 leituras válidas + leitura <code>00Z</code> do dia seguinte) para isolar o efeito puro da fórmula sem ruído de falhas de sensor. Na parte de falhas noturnas (<code>A925</code>), fizemos justamente o contraste entre todos os registros vs. só dias completos.</li>
+              <li><strong>Limite da amostra:</strong> só entraram na checagem por CSV bruto os boletins que citam explicitamente a estação automática e publicam uma temperatura média única (CAPRE e 6º DISME). Outros distritos (3º DISME em Fortaleza, 7º DISME em SP) costumam publicar só média das mínimas e das máximas.</li>
+            </ol>
+
+            <h3 style="margin-top: 22px;">Como reproduzir</h3>
+            <p class="section-intro" style="margin-bottom: 10px; font-size: 14.5px;">
+              O JSON desta página (<code>data/audit_data.json</code>) é gerado do zero por <code>scripts/build_dataset.py</code> usando apenas Python 3 padrão, sem bibliotecas externas.
+            </p>
+            <pre class="code-block"><code>git clone https://github.com/gfelitti/inmet-medias.git
+cd inmet-medias
+# Baixe os CSVs anuais do INMET em ./raw_csvs e rode:
+python3 scripts/build_dataset.py --csv-dir ./raw_csvs</code></pre>
+          </div>
+
+          <div>
+            <h3>PDFs e documentos oficiais consultados</h3>
+            <ul class="source-list" id="sources-list"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEÇÃO 5: DÚVIDAS PARA SEGUIR -->
+    <section class="section" id="duvidas">
+      <div class="container">
+        <h2>5. Dúvidas para seguir</h2>
+        <p class="section-intro">
+          Os dados fecham a conta nos 8 casos testados, mas deixam em aberto cinco perguntas para continuar este caderno:
+        </p>
+
+        <div class="panel">
           <ol class="method-list" style="margin-top: 0; font-size: 15px;">
             <li><strong>A CAPRE usa <code>AVG 24h</code> fora de Porto Velho?</strong> Os 5 casos de automática da CAPRE aqui são todos da <code>A925</code>. Precisamos testar boletins da sede que usem outras automáticas (ex.: Brasília <code>A001</code>, Cuiabá <code>A901</code>, Manaus, Belém).</li>
             <li><strong>O que fazem os outros distritos e o balanço nacional?</strong> Vimos CAPRE (<code>AVG 24h</code>), 6º DISME (<code>(Tmáx+Tmín)/2</code>), e 3º/7º DISME (que nem publicam média única). Falta mapear os demais distritos e checar qual conta gera a média anual do Brasil inteiro (como os 25,02°C de 2024).</li>
@@ -281,24 +329,6 @@
             <li><strong>Onde mais houve mistura de fórmula na troca de convencional para automática?</strong> Quando uma convencional para (como Porto Alegre <code>83967</code> em dez/2024), quantos boletins passam a comparar <code>(Tmáx+Tmín)/2</code> contra a Normal de Média Compensada sem aviso?</li>
             <li><strong>Qual o tamanho real das falhas noturnas na rede?</strong> Varrer as 564 estações automáticas (2000-2025) para medir quantos meses têm falhas concentradas de madrugada como a <code>A925</code>, testar o campo <code>TEMP_MED</code> da API <code>apitempo</code> e definir um corte mínimo de horas/dia que limpe esse ruído.</li>
           </ol>
-        </div>
-
-        <div class="method-grid">
-          <div>
-            <h3>Como reproduzir os números desta versão</h3>
-            <p class="section-intro" style="margin-bottom: 10px; font-size: 14.5px;">
-              Tudo aqui sai de um único script em Python 3 puro (<code>scripts/build_dataset.py</code>), sem dependências externas, lendo os CSVs horários anuais de <code>portal.inmet.gov.br/dadoshistoricos</code>.
-            </p>
-            <pre class="code-block"><code>git clone https://github.com/gfelitti/inmet-medias.git
-cd inmet-medias
-# Coloque os CSVs anuais do INMET em ./raw_csvs e rode:
-python3 scripts/build_dataset.py --csv-dir ./raw_csvs</code></pre>
-          </div>
-
-          <div>
-            <h3>Fontes consultadas nesta versão</h3>
-            <ul class="source-list" id="sources-list"></ul>
-          </div>
         </div>
       </div>
     </section>
