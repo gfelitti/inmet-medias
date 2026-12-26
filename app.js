@@ -420,7 +420,7 @@
       svg.appendChild(svgEl("line", { x1: m.left, y1: cy, x2: m.left + iw, y2: cy, stroke: COLORS.border, "stroke-width": 1 }));
 
       const unitColor = c.unit === "CAPRE" ? COLORS.h24 : COLORS.mm;
-      svg.appendChild(svgEl("text", { x: 8, y: cy - 3, fill: unitColor, "font-size": 10.5, "font-weight": 600, "font-family": "JetBrains Mono, monospace" }, c.unit === "CAPRE" ? "CAPRE" : "6º DISME"));
+      svg.appendChild(svgEl("text", { x: 8, y: cy - 3, fill: unitColor, "font-size": 10.5, "font-weight": 600, "font-family": "JetBrains Mono, monospace" }, c.unit === "CAPRE" ? "SEDE / BSB (CAPRE)" : "REGIONAL SUL (6º DISME)"));
       svg.appendChild(svgEl("text", { x: 8, y: cy + 12, fill: COLORS.ink, "font-size": 12.5, "font-weight": 500 }, `${c.city.split(" (")[0]} (${c.station}) · ${c.period_label}`));
 
       dotsSpec.forEach((ds) => {
@@ -472,7 +472,7 @@
         return `<td class="num"><span class="${hit ? "cell-hit" : "cell-miss"}" title="Diferença: ${fmtSigned(err, 3)}°C">${fmt(v, 2)}°</span></td>`;
       };
       tr.innerHTML = `
-        <td><span class="unit-tag ${c.unit === "CAPRE" ? "capre" : "disme6"}">${c.unit === "CAPRE" ? "CAPRE" : "6º DISME"}</span></td>
+        <td><span class="unit-tag ${c.unit === "CAPRE" ? "capre" : "disme6"}">${c.unit === "CAPRE" ? "Sede / BSB" : "Regional Sul"}</span></td>
         <td><strong>${c.city}</strong> · ${c.period_label} <span style="color:var(--ink-muted);font-family:var(--font-mono);font-size:11.5px;">(${c.station})</span></td>
         <td class="num cell-official">${fmt(c.official_mean, 1)}°</td>
         ${cell("avg_24h_utc")}

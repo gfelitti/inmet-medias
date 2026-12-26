@@ -43,20 +43,30 @@
         <div class="tldr-box" aria-label="Resumo rápido">
           <p class="tldr-label">TL;DR</p>
           <ul class="tldr-list">
-            <li><strong>A pista inicial:</strong> ex-funcionários do INMET disseram que o instituto usa Média Compensada. Testamos essa e outras 8 fórmulas direto nos CSVs horários brutos contra os boletins oficiais.</li>
-            <li><strong>O que bateu nos dados:</strong> não é uma fórmula só. Convencionais e Normais usam <strong>Média Compensada</strong>; na CAPRE (5 casos da automática <code>A925</code>) bateu <strong>Média 24h</strong> (erro médio <code>0,026°C</code>); no 6º DISME/Sul (3 CSVs brutos + 6 boletins de 2025) bateu <strong><code>(Tmáx+Tmín) ÷ 2</code></strong> (erro médio <code>0,026°C</code>).</li>
-            <li><strong>O que isso mexe nos números:</strong> no Sul, <code>(Tmáx+Tmín) ÷ 2</code> é comparado contra a Normal (Compensada), empurrando o desvio para cima (+0,85°C na média de 12 capitais; em Curitiba dez/2024 o sinal virou de <code>-0,49°C</code> para <code>+0,3°C</code>). Em Porto Velho (<code>A925</code>), falhas de madrugada subiram o <code>AVG 24h</code> bruto.</li>
-            <li><strong>Em aberto:</strong> a amostra checada responde parte da pergunta e levanta outras 5 sobre demais distritos, fuso UTC-4, troca de estações e panes noturnas na rede toda (<a href="#duvidas">veja no fim</a>).</li>
+            <li><strong>A pista inicial:</strong> ex-funcionários do INMET disseram que o instituto usa Média Compensada. Testamos essa e outras 8 fórmulas direto nos CSVs horários brutos das estações contra os boletins oficiais.</li>
+            <li><strong>O que bateu nos dados:</strong> não é uma fórmula só. Muda conforme o tipo de estação e qual equipe do INMET gera o boletim:
+              nas <strong>estações convencionais</strong> e nas <strong>Normais históricas</strong>, vale a <strong>Média Compensada</strong>;
+              nos boletins de estação automática feitos pela <strong>equipe central de Brasília</strong> (CAPRE, 5 casos de Porto Velho), bateu a <strong>Média das 24 horas</strong> (erro médio de <code>0,03°C</code>);
+              nos boletins de estação automática feitos pelo <strong>escritório regional do Sul</strong> (6º DISME, 3 CSVs brutos + 6 boletins de 2025), bateu a média simples <strong><code>(Tmáx+Tmín) ÷ 2</code></strong> (erro médio de <code>0,03°C</code>).</li>
+            <li><strong>O que isso mexe nos números:</strong> no Sul, <code>(Tmáx+Tmín) ÷ 2</code> é comparado contra a média histórica (que usa Média Compensada), empurrando o desvio para cima (+0,85°C na média de 12 capitais; em Curitiba dez/2024 o sinal virou de <code>-0,49°C</code> para <code>+0,3°C</code>). Em Porto Velho (<code>A925</code>), falhas de madrugada subiram a média horária bruta.</li>
+            <li><strong>Em aberto:</strong> a amostra checada responde parte da pergunta e levanta outras 5 sobre os demais escritórios regionais, fuso UTC-4, troca de estações e panes noturnas na rede toda (<a href="#duvidas">veja no fim</a>).</li>
           </ul>
         </div>
 
+        <p class="panel-subtitle" style="margin-bottom: 18px;">
+          <strong>Tradução rápida das siglas do INMET que aparecem nos PDFs:</strong>
+          <strong>CAPRE</strong> = Centro de Análise e Previsão do Tempo (equipe central da sede em Brasília).
+          <strong>DISME</strong> = Distrito de Meteorologia (escritórios regionais do INMET; o <strong>6º DISME</strong> cobre a Região Sul).
+          <strong>12Z / 24Z</strong> = horários no relógio universal UTC (em Brasília, <code>12Z</code> = 9h da manhã e <code>24Z</code> = 21h).
+        </p>
+
         <div class="verdict-grid" aria-label="O que os primeiros testes mostraram">
           <article class="verdict-card" data-formula="mc">
-            <span class="verdict-scope">Convencionais e Normais (1961-2020)</span>
+            <span class="verdict-scope">Estações convencionais e Normais (1961-2020)</span>
             <h2 class="verdict-formula">Média Compensada</h2>
-            <div class="verdict-eq">(Tmáx + Tmín + T12Z + 2·T24Z) ÷ 5</div>
+            <div class="verdict-eq">(Tmáx + Tmín + T9h + 2·T21h) ÷ 5</div>
             <p class="verdict-desc">
-              É a conta descrita nas Normais Climatológicas (pp. 22-23) para estações manuais. Dá peso 2 para a leitura da noite (24 UTC = 21h de Brasília) para compensar o fato de o ar passar mais horas frio do que no pico da tarde.
+              É a conta descrita nas Normais Climatológicas (pp. 22-23) para estações manuais (usando as leituras de 12 UTC e 24 UTC, ou seja, 9h e 21h de Brasília). Dá peso 2 para a leitura da noite porque o ar passa mais horas frio do que no pico da tarde.
             </p>
             <div class="verdict-proof">
               <strong>5/5 convencionais checadas</strong> ficam 0,45°C a 1,15°C abaixo de (Tmáx+Tmín)/2
@@ -64,11 +74,11 @@
           </article>
 
           <article class="verdict-card" data-formula="h24">
-            <span class="verdict-scope">CAPRE (Brasília) · automática A925</span>
+            <span class="verdict-scope">Sede em Brasília (CAPRE) · automática A925</span>
             <h2 class="verdict-formula">Média das 24 horas</h2>
             <div class="verdict-eq">AVG(todas as leituras horárias válidas)</div>
             <p class="verdict-desc">
-              Nos 5 boletins da CAPRE com a automática de Porto Velho (<code>A925</code>), a Média Compensada não fechou a conta. O que bateu foi a média aritmética de todas as horas válidas do período, sem filtrar dias com madrugada faltando.
+              Nos 5 boletins feitos pela equipe de Brasília com a automática de Porto Velho (<code>A925</code>), a Média Compensada não fechou a conta. O que bateu foi a média aritmética de todas as horas válidas do período, sem filtrar dias com madrugada faltando.
             </p>
             <div class="verdict-proof">
               <strong>5/5 casos batem</strong> em 0,1°C · erro médio <strong>0,026°C</strong>
@@ -76,11 +86,11 @@
           </article>
 
           <article class="verdict-card" data-formula="mm">
-            <span class="verdict-scope">6º DISME (Sul) · automáticas A801/A807/A806</span>
+            <span class="verdict-scope">Regional Sul (6º DISME) · automáticas do Sul</span>
             <h2 class="verdict-formula">(Tmáx + Tmín) ÷ 2</h2>
-            <div class="verdict-eq">(Tmáx_UTC + Tmín_13-12Z) ÷ 2</div>
+            <div class="verdict-eq">(Tmáx_UTC + Tmín_13-12UTC) ÷ 2</div>
             <p class="verdict-desc">
-              Nos boletins de Porto Alegre, Curitiba e Florianópolis, a média publicada fechou com a média simples entre a máxima e a mínima do dia. O desvio ("acima/abaixo da média") continua comparado contra a Normal, que usa Média Compensada.
+              Nos boletins feitos pelo escritório regional do Sul (Porto Alegre, Curitiba e Florianópolis), a média publicada fechou com a média simples entre a máxima e a mínima do dia. O desvio ("acima/abaixo da média") continua comparado contra a Normal, que usa Média Compensada.
             </p>
             <div class="verdict-proof">
               <strong>3/3 CSVs brutos + 6/6 boletins de 2025</strong> · erro médio <strong>0,026°C</strong>
@@ -110,9 +120,9 @@
           <div class="legend-row" aria-label="Legenda do gráfico">
             <span class="legend-item"><span class="swatch-line" style="background: var(--ink);"></span> Curva horária real</span>
             <span class="legend-item"><span class="swatch-line" style="background: var(--mm);"></span> Média Simples (Tmáx+Tmín)/2</span>
-            <span class="legend-item"><span class="swatch-line" style="background: var(--h24);"></span> Média 24h (AVG horária)</span>
+            <span class="legend-item"><span class="swatch-line" style="background: var(--h24);"></span> Média 24h (média horária)</span>
             <span class="legend-item"><span class="swatch-line" style="background: var(--mc);"></span> Média Compensada INMET</span>
-            <span class="legend-item"><span class="swatch-dot" style="background: var(--mc);"></span> Leituras da Compensada (12Z e 24Z)</span>
+            <span class="legend-item"><span class="swatch-dot" style="background: var(--mc);"></span> Leituras da Compensada (12 UTC e 24 UTC)</span>
           </div>
 
           <div class="chart-wrap" id="sim-chart" aria-label="Gráfico interativo da curva horária de temperatura"></div>
@@ -124,8 +134,8 @@
         <aside class="open-questions" aria-label="Dúvidas levantadas por esta seção">
           <p class="open-questions-title">Dúvidas que esse teste levantou</p>
           <ul>
-            <li><strong>Fuso UTC-4:</strong> em Porto Velho, Cuiabá e Campo Grande, a leitura das 12 UTC cai às 08h locais (mais frio) e a Média Compensada fica sistematicamente abaixo da Média 24h. Nas Normais Climatológicas dessas capitais, o INMET usa 12Z/24Z fixo ou ajusta para 9h/21h locais?</li>
-            <li><strong>UTC-3 quase empata:</strong> nas capitais em UTC-3, Média 24h e Média Compensada diferem em menos de 0,1°C na média do ano. A divergência relevante só aparece quando entra <code>(Tmáx+Tmín)/2</code> ou quando faltam horas no dia?</li>
+            <li><strong>Fuso UTC-4:</strong> em Porto Velho, Cuiabá e Campo Grande, a leitura das 12 UTC cai às 08h locais (mais frio) e a Média Compensada fica sistematicamente abaixo da Média 24h. Nas Normais Climatológicas dessas capitais, o INMET usa 12 UTC / 24 UTC fixo ou ajusta para 9h / 21h locais?</li>
+            <li><strong>UTC-3 quase empata:</strong> nas capitais no horário de Brasília (UTC-3), Média 24h e Média Compensada diferem em menos de 0,1°C na média do ano. A divergência relevante só aparece quando entra <code>(Tmáx+Tmín)/2</code> ou quando faltam horas no dia?</li>
           </ul>
         </aside>
       </div>
@@ -143,20 +153,20 @@
           <div class="control-bar">
             <div>
               <p class="panel-title">Diferença entre cada fórmula e o valor publicado no boletim (°C)</p>
-              <p class="panel-subtitle">Use o filtro para separar CAPRE (Brasília) e 6º DISME (Sul)</p>
+              <p class="panel-subtitle">Use o filtro para separar a equipe central de Brasília e o escritório regional do Sul</p>
             </div>
             <div class="segmented" role="group" aria-label="Filtrar casos testados">
               <button type="button" class="seg-btn active" id="filter-all" data-filter="ALL">Todos (8)</button>
-              <button type="button" class="seg-btn" id="filter-capre" data-filter="CAPRE">CAPRE / Brasília (5)</button>
-              <button type="button" class="seg-btn" id="filter-6disme" data-filter="6DISME">6º DISME / Sul (3)</button>
+              <button type="button" class="seg-btn" id="filter-capre" data-filter="CAPRE">Sede / Brasília (5)</button>
+              <button type="button" class="seg-btn" id="filter-6disme" data-filter="6DISME">Regional Sul (3)</button>
             </div>
           </div>
 
           <div class="score-row" id="audit-scoreboard"></div>
 
           <div class="legend-row">
-            <span class="legend-item"><span class="swatch-dot" style="background: var(--h24);"></span> Média 24h (AVG horária)</span>
-            <span class="legend-item"><span class="swatch-dot" style="background: var(--mc);"></span> Média Compensada (12Z, 24Z)</span>
+            <span class="legend-item"><span class="swatch-dot" style="background: var(--h24);"></span> Média 24h (média horária)</span>
+            <span class="legend-item"><span class="swatch-dot" style="background: var(--mc);"></span> Média Compensada (12 UTC, 24 UTC)</span>
             <span class="legend-item"><span class="swatch-dot" style="background: var(--mm);"></span> (Tmáx + Tmín) ÷ 2</span>
             <span class="legend-item"><span class="swatch-dot" style="background: var(--syn);"></span> Sinótica (T12+T18+2·T24)/4</span>
           </div>
@@ -167,10 +177,10 @@
             <table id="audit-table">
               <thead>
                 <tr>
-                  <th>Setor</th>
+                  <th>Equipe INMET</th>
                   <th>Boletim testado</th>
                   <th class="num">Oficial</th>
-                  <th class="num">AVG 24h</th>
+                  <th class="num">Média 24h</th>
                   <th class="num">Compensada</th>
                   <th class="num">(Mx+Mn)/2</th>
                   <th class="num">Sinótica 4p</th>
@@ -188,11 +198,11 @@
         <div class="panel subtabs-wrap">
           <div class="control-bar" style="margin-bottom: 12px;">
             <div>
-              <p class="panel-title">Checagens extras: 6 boletins de 2025 do Sul e 5 convencionais</p>
+              <p class="panel-title">Checagens extras: 6 boletins de 2025 do Sul e 5 estações convencionais</p>
               <p class="panel-subtitle">Mesmo sem o CSV horário pós-fevereiro/2025, dá para conferir a conta pela Tmín e Tmáx publicadas no texto</p>
             </div>
             <div class="segmented" role="group" aria-label="Checagens extras">
-              <button type="button" class="seg-btn active" id="extra-tab-sul" data-extra="sul">6º DISME · 6 extras (2025)</button>
+              <button type="button" class="seg-btn active" id="extra-tab-sul" data-extra="sul">Regional Sul · 6 extras (2025)</button>
               <button type="button" class="seg-btn" id="extra-tab-conv" data-extra="conv">Convencionais · 5 checagens</button>
             </div>
           </div>
@@ -202,8 +212,8 @@
         <aside class="open-questions" aria-label="Dúvidas levantadas pelos 8 testes">
           <p class="open-questions-title">Dúvidas que esse teste levantou</p>
           <ul>
-            <li><strong>Amostra da CAPRE:</strong> os 5 casos da CAPRE aqui são todos de Porto Velho (<code>A925</code>). A CAPRE usa <code>AVG 24h</code> em outras automáticas (Brasília <code>A001</code>, Cuiabá <code>A901</code>, Manaus, Belém) ou existe variação por estação?</li>
-            <li><strong>Outros distritos:</strong> vimos que 3º DISME (Fortaleza) e 7º DISME (SP) nem publicam temperatura média única em boletins de automáticas, só mínimas e máximas. O que fazem os demais distritos (1º, 2º, 4º, 5º, 9º, 10º) - e qual fórmula entra nos balanços nacionais do Brasil inteiro?</li>
+            <li><strong>Amostra da sede em Brasília (CAPRE):</strong> os 5 casos de Brasília aqui são todos da automática de Porto Velho (<code>A925</code>). A equipe central usa <code>Média 24h</code> em outras automáticas (Brasília <code>A001</code>, Cuiabá <code>A901</code>, Manaus, Belém) ou existe variação por estação?</li>
+            <li><strong>Outros escritórios regionais (DISMEs):</strong> vimos que as regionais de Fortaleza (3º DISME) e São Paulo (7º DISME) nem publicam temperatura média única em boletins de automáticas, só mínimas e máximas. O que fazem as demais regionais do país - e qual fórmula entra nos balanços nacionais do Brasil inteiro?</li>
           </ul>
         </aside>
       </div>
@@ -214,12 +224,12 @@
       <div class="container">
         <h2>3. Dois efeitos colaterais que apareceram no meio da verificação</h2>
         <p class="section-intro">
-          Rodando as contas, apareceram duas coisas que não estavam na pergunta original: o efeito de misturar fórmulas na hora de calcular o desvio contra a Normal, e o peso das falhas noturnas quando se usa <code>AVG 24h</code> bruto.
+          Rodando as contas, apareceram duas coisas que não estavam na pergunta original: o efeito de misturar fórmulas na hora de calcular o desvio contra a média histórica (Normal), e o peso das falhas noturnas quando se usa <code>Média 24h</code> sem filtro.
         </p>
 
         <h3>A. Desvio contra a Normal no Sul (fórmulas misturadas)</h3>
         <p class="section-intro" style="margin-bottom: 20px;">
-          Nos três boletins do 6º DISME abaixo, a média do mês foi fechada com <code>(Tmáx + Tmín) ÷ 2</code>, mas o desvio publicado subtraiu a Normal 1991-2020 (feita com Média Compensada). Veja quanto muda o número:
+          Nos três boletins da Regional Sul abaixo, a média do mês foi fechada com <code>(Tmáx + Tmín) ÷ 2</code>, mas o desvio publicado subtraiu a Normal 1991-2020 (feita com Média Compensada). Veja quanto muda o número:
         </p>
 
         <div class="flip-grid" id="anomaly-flip-cards"></div>
@@ -259,7 +269,7 @@
         <aside class="open-questions" aria-label="Dúvidas levantadas pelos efeitos colaterais">
           <p class="open-questions-title">Dúvidas que esse teste levantou</p>
           <ul>
-            <li><strong>Troca de convencional para automática:</strong> em cidades onde a convencional parou (como Porto Alegre <code>83967</code> em dez/2024), quantos boletins passaram a comparar <code>(Tmáx+Tmín)/2</code> da automática contra a Normal histórica sem avisar da mudança de fórmula?</li>
+            <li><strong>Troca de convencional para automática:</strong> em cidades onde a estação manual parou (como Porto Alegre <code>83967</code> em dez/2024), quantos boletins passaram a comparar <code>(Tmáx+Tmín)/2</code> da automática contra a Normal histórica sem avisar da mudança de fórmula?</li>
             <li><strong>Escala das panes noturnas na rede:</strong> o que vimos em Porto Velho <code>A925</code> é isolado ou recorrente nas 564 estações automáticas (2000-2025)? E qual regra de corte (ex.: exigir 24/24h, ou pelo menos 18h cobrindo noite e tarde) limpa melhor esse ruído sem jogar fora meses inteiros?</li>
           </ul>
         </aside>
@@ -279,20 +289,20 @@
             <h3>Origem dos dados (2 fontes oficiais do INMET)</h3>
             <ul class="method-list">
               <li><strong>CSVs horários brutos da rede automática:</strong> arquivos anuais baixados do <a href="https://portal.inmet.gov.br/dadoshistoricos" target="_blank" rel="noopener noreferrer">Portal de Dados Históricos do INMET</a> (2022, 2023, 2024 e jan-fev/2025). Usamos 4 colunas: precipitação horária, temperatura do ar instantânea (<code>t_air</code>), temperatura máxima na hora anterior (<code>t_max_h</code>) e mínima na hora anterior (<code>t_min_h</code>), todas em horário UTC. Células vazias e valores sentinela (<code>-9999</code>) foram descartados.</li>
-              <li><strong>Boletins oficiais e Normais Climatológicas:</strong> PDFs e notas técnicas publicados em <code>portal.inmet.gov.br/uploads/</code> (listados ao lado). Extraímos de cada boletim o código exato da estação, o intervalo de datas, a média oficial publicada, Tmín/Tmáx médias, chuva acumulada e a Normal Climatológica usada como referência.</li>
+              <li><strong>Boletins oficiais e Normais Climatológicas:</strong> PDFs e notas técnicas publicados em <code>portal.inmet.gov.br/uploads/</code> (listados ao lado). Extraímos de cada boletim o código exato da estação, a equipe do INMET que assinou o texto (sede em Brasília / CAPRE ou escritório regional / DISME), o intervalo de datas, a média oficial publicada, Tmín/Tmáx médias, chuva acumulada e a Normal Climatológica usada como referência.</li>
             </ul>
 
             <h3 style="margin-top: 22px;">Como a conta foi feita</h3>
             <ol class="method-list">
-              <li><strong>4 janelas diárias testadas:</strong> dia UTC (<code>00-23Z</code>), dia UTC deslocado (<code>01-24Z</code>), dia no horário local da capital (<code>UTC-3</code> ou <code>UTC-4</code>) e janela sinótica <code>13-12 UTC</code> (padrão OMM/INMET para leitura de chuva e mínima às 12 UTC, validado conferindo a chuva oficial do boletim - por exemplo, <code>281,0 mm</code> em Curitiba fev/2025).</li>
+              <li><strong>4 janelas diárias testadas:</strong> dia UTC (<code>00-23 UTC</code>), dia UTC deslocado (<code>01-24 UTC</code>), dia no horário local da capital (<code>UTC-3</code> ou <code>UTC-4</code>) e janela sinótica <code>13-12 UTC</code> (padrão da Organização Meteorológica Mundial e do INMET para leitura de chuva e mínima às 12 UTC, validado conferindo a chuva oficial do boletim - por exemplo, <code>281,0 mm</code> em Curitiba fev/2025).</li>
               <li><strong>9 fórmulas candidatas rodadas em cada caso:</strong>
-                <code>AVG 24h</code> (média de todas as horas válidas e média das médias diárias);
-                <code>Média Compensada</code> padrão <code>(Tmáx + Tmín + T12Z + 2·T24Z) ÷ 5</code> com <code>T24 = 00Z</code> do dia seguinte, mais duas variações (<code>T24 = 23Z</code> e horário local <code>9h/21h</code>);
-                <code>(Tmáx + Tmín) ÷ 2</code> em janela UTC e híbrida (<code>Tmáx_UTC + Tmín_13-12Z</code>);
-                e três fórmulas sinóticas: <code>(T12+T18+T24) ÷ 3</code>, <code>(T12+T18+2·T24) ÷ 4</code> e <code>(T00+T06+T12+T18) ÷ 4</code>.</li>
-              <li><strong>Critério de comparação:</strong> erro médio absoluto (<code>MAE</code>), erro máximo e contagem de acertos exatos quando arredondado para 1 casa decimal (<code>0,1°C</code>, formato usado nos boletins).</li>
-              <li><strong>Filtro nas 12 capitais (2024):</strong> no simulador da Seção 1 e no gráfico de diferença entre fórmulas da Seção 3, usamos apenas <strong>dias completos 24/24h</strong> (todas as 24 leituras válidas + leitura <code>00Z</code> do dia seguinte) para isolar o efeito puro da fórmula sem ruído de falhas de sensor. Na parte de falhas noturnas (<code>A925</code>), fizemos justamente o contraste entre todos os registros vs. só dias completos.</li>
-              <li><strong>Limite da amostra:</strong> só entraram na checagem por CSV bruto os boletins que citam explicitamente a estação automática e publicam uma temperatura média única (CAPRE e 6º DISME). Outros distritos (3º DISME em Fortaleza, 7º DISME em SP) costumam publicar só média das mínimas e das máximas.</li>
+                <code>Média 24h</code> (média de todas as horas válidas e média das médias diárias);
+                <code>Média Compensada</code> padrão <code>(Tmáx + Tmín + T12UTC + 2·T24UTC) ÷ 5</code> com <code>T24 = 00 UTC</code> do dia seguinte, mais duas variações (<code>T24 = 23 UTC</code> e horário local <code>9h/21h</code>);
+                <code>(Tmáx + Tmín) ÷ 2</code> em janela UTC e híbrida (<code>Tmáx_UTC + Tmín_13-12UTC</code>);
+                e três fórmulas sinóticas clássicas: <code>(T12+T18+T24) ÷ 3</code>, <code>(T12+T18+2·T24) ÷ 4</code> e <code>(T00+T06+T12+T18) ÷ 4</code>.</li>
+              <li><strong>Critério de comparação:</strong> erro médio absoluto (MAE), erro máximo e contagem de acertos exatos quando arredondado para 1 casa decimal (<code>0,1°C</code>, formato usado nos boletins).</li>
+              <li><strong>Filtro nas 12 capitais (2024):</strong> no simulador da Seção 1 e no gráfico de diferença entre fórmulas da Seção 3, usamos apenas <strong>dias completos 24/24h</strong> (todas as 24 leituras válidas + leitura <code>00 UTC</code> do dia seguinte) para isolar o efeito puro da fórmula sem ruído de falhas de sensor. Na parte de falhas noturnas (<code>A925</code>), fizemos justamente o contraste entre todos os registros vs. só dias completos.</li>
+              <li><strong>Limite da amostra:</strong> só entraram na checagem por CSV bruto os boletins que citam explicitamente a estação automática e publicam uma temperatura média única (sede em Brasília e Regional Sul). Outros escritórios regionais (como Fortaleza e São Paulo) costumam publicar só média das mínimas e das máximas.</li>
             </ol>
 
             <h3 style="margin-top: 22px;">Como reproduzir</h3>
@@ -323,11 +333,11 @@ python3 scripts/build_dataset.py --csv-dir ./raw_csvs</code></pre>
 
         <div class="panel">
           <ol class="method-list" style="margin-top: 0; font-size: 15px;">
-            <li><strong>A CAPRE usa <code>AVG 24h</code> fora de Porto Velho?</strong> Os 5 casos de automática da CAPRE aqui são todos da <code>A925</code>. Precisamos testar boletins da sede que usem outras automáticas (ex.: Brasília <code>A001</code>, Cuiabá <code>A901</code>, Manaus, Belém).</li>
-            <li><strong>O que fazem os outros distritos e o balanço nacional?</strong> Vimos CAPRE (<code>AVG 24h</code>), 6º DISME (<code>(Tmáx+Tmín)/2</code>), e 3º/7º DISME (que nem publicam média única). Falta mapear os demais distritos e checar qual conta gera a média anual do Brasil inteiro (como os 25,02°C de 2024).</li>
-            <li><strong>Como o fuso UTC-4 entra nas Normais Climatológicas?</strong> Em Porto Velho, Cuiabá e Campo Grande, 12 UTC cai às 08h locais e puxa a Média Compensada para baixo da Média 24h. As Normais dessas capitais usam 12Z/24Z fixo ou ajustam para 9h/21h locais?</li>
-            <li><strong>Onde mais houve mistura de fórmula na troca de convencional para automática?</strong> Quando uma convencional para (como Porto Alegre <code>83967</code> em dez/2024), quantos boletins passam a comparar <code>(Tmáx+Tmín)/2</code> contra a Normal de Média Compensada sem aviso?</li>
-            <li><strong>Qual o tamanho real das falhas noturnas na rede?</strong> Varrer as 564 estações automáticas (2000-2025) para medir quantos meses têm falhas concentradas de madrugada como a <code>A925</code>, testar o campo <code>TEMP_MED</code> da API <code>apitempo</code> e definir um corte mínimo de horas/dia que limpe esse ruído.</li>
+            <li><strong>A equipe central de Brasília (CAPRE) usa <code>Média 24h</code> fora de Porto Velho?</strong> Os 5 casos de automática da sede aqui são todos da <code>A925</code>. Precisamos testar boletins de Brasília que usem outras automáticas (ex.: Brasília <code>A001</code>, Cuiabá <code>A901</code>, Manaus, Belém).</li>
+            <li><strong>O que fazem os outros escritórios regionais (DISMEs) e o balanço nacional?</strong> Vimos sede em Brasília (<code>Média 24h</code>), Regional Sul (<code>(Tmáx+Tmín)/2</code>), e regionais de Fortaleza/SP (que nem publicam média única). Falta mapear as demais regionais e checar qual conta gera a média anual do Brasil inteiro (como os 25,02°C de 2024).</li>
+            <li><strong>Como o fuso UTC-4 entra nas Normais Climatológicas?</strong> Em Porto Velho, Cuiabá e Campo Grande, 12 UTC cai às 08h locais e puxa a Média Compensada para baixo da Média 24h. As Normais dessas capitais usam 12 UTC / 24 UTC fixo ou ajustam para 9h / 21h locais?</li>
+            <li><strong>Onde mais houve mistura de fórmula na troca de estação manual para automática?</strong> Quando uma convencional para (como Porto Alegre <code>83967</code> em dez/2024), quantos boletins passam a comparar <code>(Tmáx+Tmín)/2</code> contra a Normal de Média Compensada sem aviso?</li>
+            <li><strong>Qual o tamanho real das falhas noturnas na rede?</strong> Varrer as 564 estações automáticas (2000-2025) para medir quantos meses têm falhas concentradas de madrugada como a <code>A925</code>, testar o campo <code>TEMP_MED</code> da API <code>apitempo</code> do INMET e definir um corte mínimo de horas/dia que limpe esse ruído.</li>
           </ol>
         </div>
       </div>
