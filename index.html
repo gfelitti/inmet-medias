@@ -27,7 +27,7 @@
         <a href="#formulas">As fórmulas</a>
         <a href="#testes">O que testamos</a>
         <a href="#colaterais">Desvios e falhas</a>
-        <a href="#em-aberto">Em aberto</a>
+        <a href="#duvidas">Dúvidas para seguir</a>
         <a class="nav-repo" href="https://github.com/gfelitti/inmet-medias" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
       </nav>
     </div>
@@ -38,9 +38,16 @@
     <section class="hero">
       <div class="container">
         <h1>Caderno de estudo: qual média de temperatura o INMET usa?</h1>
-        <p class="hero-lead">
-          Ponto de partida: ex-funcionários do INMET disseram que o instituto usa <strong>Média Compensada</strong>. Baixei os CSVs horários brutos das estações e testei essa e mais 8 fórmulas contra os boletins oficiais publicados no portal do INMET. Os dados responderam parte da dúvida inicial, mas abriram novas perguntas que ainda não têm resposta fechada.
-        </p>
+
+        <div class="tldr-box" aria-label="Resumo rápido">
+          <p class="tldr-label">TL;DR</p>
+          <ul class="tldr-list">
+            <li><strong>A pista inicial:</strong> ex-funcionários do INMET disseram que o instituto usa Média Compensada. Testamos essa e outras 8 fórmulas direto nos CSVs horários brutos contra os boletins oficiais.</li>
+            <li><strong>O que bateu nos dados:</strong> não é uma fórmula só. Convencionais e Normais usam <strong>Média Compensada</strong>; na CAPRE (5 casos da automática <code>A925</code>) bateu <strong>Média 24h</strong> (erro médio <code>0,026°C</code>); no 6º DISME/Sul (3 CSVs brutos + 6 boletins de 2025) bateu <strong><code>(Tmáx+Tmín) ÷ 2</code></strong> (erro médio <code>0,026°C</code>).</li>
+            <li><strong>O que isso mexe nos números:</strong> no Sul, <code>(Tmáx+Tmín) ÷ 2</code> é comparado contra a Normal (Compensada), empurrando o desvio para cima (+0,85°C na média de 12 capitais; em Curitiba dez/2024 o sinal virou de <code>-0,49°C</code> para <code>+0,3°C</code>). Em Porto Velho (<code>A925</code>), falhas de madrugada subiram o <code>AVG 24h</code> bruto.</li>
+            <li><strong>Em aberto:</strong> a amostra checada responde parte da pergunta e levanta outras 5 sobre demais distritos, fuso UTC-4, troca de estações e panes noturnas na rede toda (<a href="#duvidas">veja no fim</a>).</li>
+          </ul>
+        </div>
 
         <div class="verdict-grid" aria-label="O que os primeiros testes mostraram">
           <article class="verdict-card" data-formula="mc">
@@ -258,21 +265,27 @@
       </div>
     </section>
 
-    <!-- SEÇÃO 4: PRÓXIMOS PASSOS EM ABERTO & FONTES -->
-    <section class="section" id="em-aberto">
+    <!-- SEÇÃO 4: DÚVIDAS PARA SEGUIR & FONTES -->
+    <section class="section" id="duvidas">
       <div class="container">
-        <h2>4. Próximos passos do caderno e reprodutibilidade</h2>
+        <h2>4. Dúvidas para seguir</h2>
+        <p class="section-intro">
+          O levantamento até aqui fecha a conta nos 8 casos testados, mas deixa em aberto cinco perguntas que valem o próximo passo deste caderno:
+        </p>
+
+        <div class="panel" style="margin-bottom: 24px;">
+          <ol class="method-list" style="margin-top: 0; font-size: 15px;">
+            <li><strong>A CAPRE usa <code>AVG 24h</code> fora de Porto Velho?</strong> Os 5 casos de automática da CAPRE aqui são todos da <code>A925</code>. Precisamos testar boletins da sede que usem outras automáticas (ex.: Brasília <code>A001</code>, Cuiabá <code>A901</code>, Manaus, Belém).</li>
+            <li><strong>O que fazem os outros distritos e o balanço nacional?</strong> Vimos CAPRE (<code>AVG 24h</code>), 6º DISME (<code>(Tmáx+Tmín)/2</code>), e 3º/7º DISME (que nem publicam média única). Falta mapear os demais distritos e checar qual conta gera a média anual do Brasil inteiro (como os 25,02°C de 2024).</li>
+            <li><strong>Como o fuso UTC-4 entra nas Normais Climatológicas?</strong> Em Porto Velho, Cuiabá e Campo Grande, 12 UTC cai às 08h locais e puxa a Média Compensada para baixo da Média 24h. As Normais dessas capitais usam 12Z/24Z fixo ou ajustam para 9h/21h locais?</li>
+            <li><strong>Onde mais houve mistura de fórmula na troca de convencional para automática?</strong> Quando uma convencional para (como Porto Alegre <code>83967</code> em dez/2024), quantos boletins passam a comparar <code>(Tmáx+Tmín)/2</code> contra a Normal de Média Compensada sem aviso?</li>
+            <li><strong>Qual o tamanho real das falhas noturnas na rede?</strong> Varrer as 564 estações automáticas (2000-2025) para medir quantos meses têm falhas concentradas de madrugada como a <code>A925</code>, testar o campo <code>TEMP_MED</code> da API <code>apitempo</code> e definir um corte mínimo de horas/dia que limpe esse ruído.</li>
+          </ol>
+        </div>
 
         <div class="method-grid">
           <div>
-            <h3>O que falta testar</h3>
-            <ol class="method-list">
-              <li><strong>Expandir os boletins auditados:</strong> buscar boletins de automáticas em outras capitais e distritos (além de CAPRE/<code>A925</code> e 6º DISME) e checar como o INMET fecha a média anual do Brasil inteiro (ex.: os 25,02°C de 2024).</li>
-              <li><strong>Varrer as 564 estações (2000-2025):</strong> medir quantos station-months têm falhas concentradas à noite e quanto isso altera tendências de aquecimento quando calculadas com <code>AVG(t_air)</code> sem filtro.</li>
-              <li><strong>Checar o endpoint diário da API do INMET (<code>apitempo</code>):</strong> confirmar se o campo <code>TEMP_MED</code> que a própria API devolve para automáticas bate 100% com <code>AVG 24h</code> sem filtro de dias completos.</li>
-            </ol>
-
-            <h3 style="margin-top: 24px;">Como reproduzir os números desta versão</h3>
+            <h3>Como reproduzir os números desta versão</h3>
             <p class="section-intro" style="margin-bottom: 10px; font-size: 14.5px;">
               Tudo aqui sai de um único script em Python 3 puro (<code>scripts/build_dataset.py</code>), sem dependências externas, lendo os CSVs horários anuais de <code>portal.inmet.gov.br/dadoshistoricos</code>.
             </p>
