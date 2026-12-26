@@ -1,33 +1,31 @@
-# inmet-medias
+# inmet-medias (caderno de estudo)
 
-Teste direto de 9 fórmulas de média de temperatura nos CSVs horários brutos das estações automáticas do INMET contra os boletins oficiais publicados pelo instituto.
+Caderno de estudo aberto para testar qual fórmula o INMET usa na prática para calcular a temperatura média oficial - e documentar as novas dúvidas que apareceram ao cruzar os CSVs horários brutos com os boletins do instituto.
 
 Página publicada: https://gfelitti.github.io/inmet-medias/
 
-## O que os testes mostraram
+## Ponto de partida e o que apareceu até agora
 
-A regra documentada nas Normais Climatológicas (pp. 22-23) é a Média Compensada. Nos testes com dados brutos, porém, apareceram três contas diferentes conforme o tipo de estação e quem gera o boletim:
+Ex-funcionários do INMET disseram que o instituto usa Média Compensada (que de fato está documentada nas Normais Climatológicas, pp. 22-23). Testamos essa e outras 8 fórmulas direto nos CSVs horários brutos contra boletins oficiais do portal do INMET. Na amostra levantada até agora, apareceram três contas diferentes:
 
-| Escopo / Setor | Fórmula que bate | Resultado nos testes |
+| Escopo / Setor | Fórmula que bateu nos testes | Amostra checada |
 | :--- | :--- | :--- |
-| Estações convencionais e Normais (1961-2020) | Média Compensada: `(Tmáx + Tmín + T12Z + 2·T24Z) ÷ 5` | 5/5 boletins de convencionais ficam 0,45°C a 1,15°C abaixo de `(Tmáx+Tmín)/2`. |
-| CAPRE (Brasília) · estações automáticas | Média das 24h: `AVG(todas as leituras horárias válidas)` | 5/5 casos batem em 0,1°C (`MAE = 0,026°C`, erro máx. `0,04°C`). A Média Compensada erra até `-0,76°C`. |
-| 6º DISME (Região Sul) · estações automáticas | Média simples: `(Tmáx + Tmín) ÷ 2` | 3/3 CSVs brutos (`MAE = 0,026°C`) + 6/6 boletins extras de 2025. Média 24h e Compensada ficam `0,79°C` a `1,39°C` abaixo. |
+| Convencionais e Normais (1961-2020) | Média Compensada: `(Tmáx + Tmín + T12Z + 2·T24Z) ÷ 5` | 5/5 boletins de convencionais ficam 0,45°C a 1,15°C abaixo de `(Tmáx+Tmín)/2`. |
+| CAPRE (Brasília) · automática `A925` | Média 24h: `AVG(todas as leituras horárias válidas)` | 5/5 casos batem em 0,1°C (`MAE = 0,026°C`, máx. `0,04°C`). Compensada erra até `-0,76°C`. |
+| 6º DISME (Sul) · automáticas `A801`/`A807`/`A806` | Média simples: `(Tmáx + Tmín) ÷ 2` | 3/3 CSVs brutos (`MAE = 0,026°C`) + 6/6 boletins extras de 2025. 24h e Compensada ficam `0,79°C` a `1,39°C` abaixo. |
 
-## Dois efeitos práticos nos números
+## Dúvidas novas que os dados levantaram
 
-1. **Comparar `(Tmáx+Tmín)/2` com Normal de Média Compensada:** no 6º DISME, a média mensal usa `(Tmáx+Tmín)/2` e o desvio é calculado contra a Normal 1991-2020 (Compensada). Em Curitiba (dez/2024), o boletim publicou `+0,3°C` acima da normal (`21,0°C` vs. `20,7°C`); na Compensada, o mês deu `20,21°C` (`-0,49°C`). Nas 12 capitais analisadas em 2024 (dias completos 24/24h), `(Tmáx+Tmín)/2` fica em média `+0,85°C` acima da Média Compensada.
-2. **Falhas noturnas na média 24h:** no Inverno 2024 em Porto Velho (`A925`), 19 madrugadas sem leitura (04h-07h locais) elevaram `AVG(t_air)` de `26,93°C` (só dias completos) para `27,67°C`, batendo com os `27,7°C` publicados pela CAPRE. Em fev/2025, sem nenhuma leitura entre 18h e 07h locais, o `AVG(t_air)` bruto da `A925` deu `28,12°C` contra `25,8°C` da convencional `82824`.
+1. **Outras automáticas na CAPRE e nos demais distritos:** os 5 casos da CAPRE aqui são todos de Porto Velho (`A925`). A CAPRE usa `AVG 24h` em outras capitais? E o que fazem os demais distritos (além de 6º, 3º e 7º DISME) e os balanços nacionais?
+2. **Fuso UTC-4 nas Normais:** em Porto Velho, Cuiabá e Campo Grande, 12 UTC cai às 08h locais e puxa a Média Compensada para baixo da Média 24h (`+0,12°C` a `+0,27°C` no ano; `+0,67°C` no inverno seco de PVH). As Normais dessas capitais usam 12Z/24Z fixo ou horário local?
+3. **Mistura de fórmulas na troca de estação:** no 6º DISME, `(Tmáx+Tmín)/2` é comparado contra a Normal de Média Compensada (em Curitiba dez/2024, `+0,3°C` publicado vs. `-0,49°C` na Compensada). Em quantas capitais a migração de convencional para automática mistura fórmulas sem ajuste?
+4. **Escala das falhas noturnas na rede:** em Porto Velho `A925`, 19 madrugadas faltando no Inverno 2024 elevaram `AVG(t_air)` de `26,93°C` (dias completos) para `27,67°C` (igual aos `27,7°C` publicados); em fev/2025, 0% à noite levou `AVG(t_air)` a `28,12°C` contra `25,8°C` da convencional `82824`. Quantas das 564 estações (2000-2025) têm esse tipo de falha?
 
-## Arquivos
+## Arquivos e reprodução
 
-- `index.html`, `styles.css`, `app.js`: página estática interativa (HTML/CSS/JS puro).
-- `data/audit_data.json`: base gerada a partir dos CSVs brutos do INMET.
-- `scripts/build_dataset.py`: script em Python 3 puro (biblioteca padrão) que gera `data/audit_data.json`.
-
-## Como reproduzir
-
-Baixe os CSVs horários anuais do [Portal de Dados Históricos do INMET](https://portal.inmet.gov.br/dadoshistoricos) em `./raw_csvs` e rode:
+- `index.html`, `styles.css`, `app.js`: página estática do caderno (HTML/CSS/JS puro).
+- `data/audit_data.json`: dados estruturados gerados dos CSVs brutos do INMET.
+- `scripts/build_dataset.py`: script em Python 3 puro (biblioteca padrão).
 
 ```bash
 python3 scripts/build_dataset.py --csv-dir ./raw_csvs
