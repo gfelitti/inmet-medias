@@ -42,7 +42,6 @@
 
   const tzLabel = (off) => `UTC${off}`;
 
-  // Tooltip helpers
   const tooltipEl = document.getElementById("tooltip");
   function showTooltip(evt, html) {
     tooltipEl.innerHTML = html;
@@ -112,7 +111,7 @@
 
     const W = 940;
     const H = 330;
-    const m = { top: 28, right: 170, bottom: 44, left: 54 };
+    const m = { top: 28, right: 176, bottom: 44, left: 54 };
     const iw = W - m.left - m.right;
     const ih = H - m.top - m.bottom;
 
@@ -124,15 +123,13 @@
 
     const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Curva horária de temperatura em ${cap.city}` });
 
-    // Nighttime shading (00h-06h and 19h-23h local)
     svg.appendChild(svgEl("rect", { x: xScale(0), y: m.top, width: xScale(6) - xScale(0), height: ih, fill: "#f3f2ed", opacity: 0.75 }));
     svg.appendChild(svgEl("rect", { x: xScale(19), y: m.top, width: xScale(23) - xScale(19), height: ih, fill: "#f3f2ed", opacity: 0.75 }));
 
     svg.appendChild(svgEl("text", { x: xScale(3), y: m.top + 14, "text-anchor": "middle", fill: "#949aa6", "font-size": 10.5, "font-family": "JetBrains Mono, monospace" }, "MADRUGADA"));
-    svg.appendChild(svgEl("text", { x: xScale(13), y: m.top + 14, "text-anchor": "middle", fill: "#949aa6", "font-size": 10.5, "font-family": "JetBrains Mono, monospace" }, "TARDE"));
+    svg.appendChild(svgEl("text", { x: xScale(13), y: m.top + 14, "text-anchor": "middle", fill: "#949aa6", "font-size": 10.5, "font-family": "JetBrains Mono, monospace" }, "TARDE (PICO)"));
     svg.appendChild(svgEl("text", { x: xScale(21), y: m.top + 14, "text-anchor": "middle", fill: "#949aa6", "font-size": 10.5, "font-family": "JetBrains Mono, monospace" }, "NOITE"));
 
-    // Y gridlines
     const step = (maxVal - minVal) > 12 ? 3 : 2;
     const yStart = Math.ceil(minVal / step) * step;
     for (let yv = yStart; yv <= maxVal; yv += step) {
@@ -141,22 +138,19 @@
       svg.appendChild(svgEl("text", { x: m.left - 10, y: yy + 4, "text-anchor": "end", fill: COLORS.muted, "font-size": 11.5, "font-family": "JetBrains Mono, monospace" }, `${yv}°`));
     }
 
-    // X axis labels
     for (let h = 0; h <= 23; h += 3) {
       const xx = xScale(h);
       svg.appendChild(svgEl("line", { x1: xx, y1: m.top + ih, x2: xx, y2: m.top + ih + 5, stroke: COLORS.border }));
       svg.appendChild(svgEl("text", { x: xx, y: m.top + ih + 19, "text-anchor": "middle", fill: COLORS.muted, "font-size": 11.5, "font-family": "JetBrains Mono, monospace" }, `${String(h).padStart(2, "0")}h`));
     }
-    svg.appendChild(svgEl("text", { x: m.left + iw / 2, y: H - 4, "text-anchor": "middle", fill: COLORS.muted, "font-size": 11.5 }, `Horário local de ${cap.city} (${tzLabel(cap.utc_offset)})`));
+    svg.appendChild(svgEl("text", { x: m.left + iw / 2, y: H - 4, "text-anchor": "middle", fill: COLORS.muted, "font-size": 11.5 }, `Hora local em ${cap.city} (${tzLabel(cap.utc_offset)})`));
 
-    // Area under curve
     const linePts = curve.map((v, h) => `${xScale(h).toFixed(1)},${yScale(v).toFixed(1)}`).join(" ");
     const areaD = `M ${xScale(0)},${m.top + ih} L ${curve.map((v, h) => `${xScale(h).toFixed(1)},${yScale(v).toFixed(1)}`).join(" L ")} L ${xScale(23)},${m.top + ih} Z`;
     svg.appendChild(svgEl("path", { d: areaD, fill: "#14161a", opacity: 0.045 }));
 
-    // Horizontal lines for the 3 formulas
     const refLines = [
-      { key: "mm", label: "(Tmáx+Tmín)/2", val: src.mm, color: COLORS.mm, dash: "6 4" },
+      { key: "mm", label: "(máx+mín)÷2", val: src.mm, color: COLORS.mm, dash: "6 4" },
       { key: "h24", label: "Média 24h", val: src.avg_24h, color: COLORS.h24, dash: "" },
       { key: "mc", label: "Compensada", val: src.mc, color: COLORS.mc, dash: "3 3" },
     ].sort((a, b) => b.val - a.val);
@@ -187,22 +181,20 @@
       }, `${fmt(line.val, 2)}° ${line.label}`));
     });
 
-    // Diurnal curve stroke
     svg.appendChild(svgEl("polyline", { points: linePts, fill: "none", stroke: COLORS.ink, "stroke-width": 2.75, "stroke-linejoin": "round", "stroke-linecap": "round" }));
 
-    // Highlight 12Z and 24Z synoptic points with clean white badges
     const h12 = cap.hour_12z_local;
     const h24 = cap.hour_24z_local;
     const specialHours = [
-      { h: h12, tag: `12Z · ${h12}h loc`, val: curve[h12] },
-      { h: h24, tag: `24Z · ${h24}h loc (×2)`, val: curve[h24] },
+      { h: h12, tag: `${h12}h (12 UTC)`, val: curve[h12] },
+      { h: h24, tag: `${h24}h (24 UTC · peso 2)`, val: curve[h24] },
     ];
     specialHours.forEach((sp) => {
       const cx = xScale(sp.h);
       const cy = yScale(sp.val);
       const roomBelow = (m.top + ih - 14) - cy;
       const badgeY = roomBelow > 36 ? Math.min(m.top + ih - 14, cy + 28) : Math.max(m.top + 20, cy - 28);
-      const badgeW = sp.tag.length * 6.9 + 14;
+      const badgeW = sp.tag.length * 6.8 + 14;
       const badgeH = 20;
       const bx = Math.max(m.left + 4, Math.min(m.left + iw - badgeW - 4, cx - badgeW / 2));
 
@@ -237,7 +229,6 @@
       }, sp.tag));
     });
 
-    // Interactive hover points for all 24 hours
     curve.forEach((v, h) => {
       const hUtc = (h - cap.utc_offset + 24) % 24;
       const cx = xScale(h);
@@ -255,14 +246,14 @@
         dot.setAttribute("r", "6");
         dot.setAttribute("opacity", "1");
         const roleNote = h === h12
-          ? `<div style="color:#93c5fd;margin-top:4px;">Leitura 12 UTC usada na Média Compensada</div>`
+          ? `<div style="color:#93c5fd;margin-top:4px;">Horário da manhã usado na Média Compensada (12 UTC)</div>`
           : h === h24
-            ? `<div style="color:#93c5fd;margin-top:4px;">Leitura 24 UTC (peso 2 na Média Compensada)</div>`
+            ? `<div style="color:#93c5fd;margin-top:4px;">Horário da noite usado com peso 2 na Compensada (24 UTC)</div>`
             : "";
         showTooltip(evt, `
-          <div class="tooltip-title">${cap.city} (${cap.uf}) · ${String(h).padStart(2, "0")}h local (${String(hUtc).padStart(2, "0")} UTC)</div>
+          <div class="tooltip-title">${cap.city} (${cap.uf}) · ${String(h).padStart(2, "0")}h locais (${String(hUtc).padStart(2, "0")}h UTC)</div>
           <div class="tooltip-mono">Temperatura: <strong>${fmt(v, 1)}°C</strong></div>
-          <div class="tooltip-mono" style="opacity:0.85;">vs. Média 24h: ${fmtSigned(v - src.avg_24h, 1)}°C</div>
+          <div class="tooltip-mono" style="opacity:0.85;">Diferença para a média 24h: ${fmtSigned(v - src.avg_24h, 1)}°C</div>
           ${roleNote}
         `);
       });
@@ -278,45 +269,44 @@
 
     container.appendChild(svg);
 
-    // Step-by-step math boxes
     const mathGrid = document.getElementById("sim-math-grid");
     const periodNote = isAnnual
-      ? `Base: ${cap.complete_days} dias completos (24/24h) em 2024 na estação ${cap.station}.`
-      : `Base: dia ${fmtDateBR(cap.sample_day.date)} na estação ${cap.station} (amplitude de ${fmt(src.t_max - src.t_min, 1)}°C).`;
+      ? `Média de ${cap.complete_days} dias completos (com todas as 24 horas gravadas) em 2024 na estação ${cap.station}.`
+      : `Dia real ${fmtDateBR(cap.sample_day.date)} na estação ${cap.station} (a temperatura variou ${fmt(src.t_max - src.t_min, 1)}°C da mínima até a máxima).`;
 
     mathGrid.innerHTML = `
       <div class="math-box" data-formula="mc">
         <div class="math-head">
-          <span class="math-name">Média Compensada (INMET)</span>
+          <span class="math-name">Média Compensada</span>
           <span class="math-val">${fmt(src.mc, 2)}°C</span>
         </div>
         <div class="math-calc">(${fmt(src.t_max, 1)} + ${fmt(src.t_min, 1)} + ${fmt(src.t_12z, 1)} + 2×${fmt(src.t_24z, 1)}) ÷ 5 = ${fmt(src.mc, 2)}°C</div>
-        <p class="math-note">Usa máxima, mínima, leitura das ${cap.hour_12z_local}h locais (12Z) e peso 2 às ${cap.hour_24z_local}h locais (24Z).</p>
+        <p class="math-note">Soma a máxima, a mínima, a leitura das ${cap.hour_12z_local}h locais e duas vezes a leitura das ${cap.hour_24z_local}h locais, e divide por 5.</p>
       </div>
       <div class="math-box" data-formula="h24">
         <div class="math-head">
-          <span class="math-name">Média das 24 horas (AVG)</span>
+          <span class="math-name">Média das 24 horas</span>
           <span class="math-val">${fmt(src.avg_24h, 2)}°C</span>
         </div>
-        <div class="math-calc">(T₀₀ + T₀₁ + ... + T₂₃) ÷ 24 = ${fmt(src.avg_24h, 2)}°C</div>
-        <p class="math-note">Diferença para a Compensada: <strong>${fmtSigned(src.diff_24h_mc, 2)}°C</strong>. Cada hora tem peso igual (1/24).</p>
+        <div class="math-calc">(00h + 01h + 02h + ... + 23h) ÷ 24 = ${fmt(src.avg_24h, 2)}°C</div>
+        <p class="math-note">Cada hora do relógio tem o mesmo peso. Diferença para a Compensada: <strong>${fmtSigned(src.diff_24h_mc, 2)}°C</strong>.</p>
       </div>
       <div class="math-box" data-formula="mm">
         <div class="math-head">
-          <span class="math-name">Média Simples (Tmáx+Tmín)÷2</span>
+          <span class="math-name">Média Simples (máx+mín)÷2</span>
           <span class="math-val">${fmt(src.mm, 2)}°C</span>
         </div>
         <div class="math-calc">(${fmt(src.t_max, 1)} + ${fmt(src.t_min, 1)}) ÷ 2 = ${fmt(src.mm, 2)}°C</div>
-        <p class="math-note">Diferença para a Compensada: <strong>${fmtSigned(src.diff_mm_mc, 2)}°C</strong>. Ignora quantas horas o ar ficou frio à noite.</p>
+        <p class="math-note">Olha só os dois extremos do dia. Fica <strong>${fmtSigned(src.diff_mm_mc, 2)}°C acima</strong> da Média Compensada.</p>
       </div>
     `;
 
     const takeaway = document.getElementById("sim-takeaway");
     const tzExtra = cap.utc_offset === -4
-      ? ` Em ${cap.city} (fuso UTC-4), a leitura das 12 UTC cai às 08h locais, ainda perto do mínimo da manhã. Por isso a Média Compensada fica <strong>${fmt(Math.abs(src.diff_24h_mc), 2)}°C abaixo</strong> da média das 24 horas.`
-      : ` Em ${cap.city} (fuso UTC-3), a Média Compensada e a média das 24 horas ficam quase iguais (diferença de <strong>${fmtSigned(src.diff_24h_mc, 2)}°C</strong>).`;
+      ? ` Como ${cap.city} fica 1 hora atrás de Brasília (fuso UTC-4), a leitura fixa das 12 UTC acontece às 8h da manhã, quando ainda está mais frio. Por isso a Média Compensada fica <strong>${fmt(Math.abs(src.diff_24h_mc), 2)}°C abaixo</strong> da média real das 24 horas.`
+      : ` Como ${cap.city} está no horário de Brasília (UTC-3), a Média Compensada e a Média das 24 horas ficam praticamente empatadas (diferença de <strong>${fmtSigned(src.diff_24h_mc, 2)}°C</strong>).`;
 
-    takeaway.innerHTML = `<strong>${cap.city} (${cap.uf}):</strong> ${periodNote}${tzExtra} Já <code>(Tmáx + Tmín) ÷ 2</code> fica <strong>${fmtSigned(src.diff_mm_mc, 2)}°C acima</strong> da Média Compensada.`;
+    takeaway.innerHTML = `<strong>O que acontece em ${cap.city} (${cap.uf}):</strong> ${periodNote}${tzExtra} Já o atalho <code>(máxima + mínima) ÷ 2</code> dá <strong>${fmtSigned(src.diff_mm_mc, 2)}°C a mais</strong> que a Média Compensada.`;
   }
 
   // =========================================================================
@@ -331,9 +321,9 @@
 
     const sb = document.getElementById("audit-scoreboard");
     const cards = [
-      { key: "avg_24h_utc", label: "Média 24h (AVG horária)", color: COLORS.h24 },
-      { key: "mc_inmet", label: "Média Compensada (12Z, 24Z)", color: COLORS.mc },
-      { key: "mm_syn", label: "(Tmáx + Tmín) ÷ 2", color: COLORS.mm },
+      { key: "avg_24h_utc", label: "Média das 24 horas", color: COLORS.h24 },
+      { key: "mc_inmet", label: "Média Compensada", color: COLORS.mc },
+      { key: "mm_syn", label: "(máxima + mínima) ÷ 2", color: COLORS.mm },
     ];
     const bestMae = Math.min(...cards.map((c) => summary[c.key].mae));
 
@@ -347,20 +337,19 @@
             ${isWinner ? `<span class="score-badge">BATE</span>` : ""}
           </div>
           <div class="score-metrics">
-            <span class="score-big">${s.exact_count}/${s.total} exatos</span>
-            <span class="score-sub">Erro médio: ${fmt(s.mae, 3)}°C · Máx: ${fmt(s.max_err, 2)}°C</span>
+            <span class="score-big">${s.exact_count}/${s.total} batem</span>
+            <span class="score-sub">Diferença média: ${fmt(s.mae, 2)}°C · Máx: ${fmt(s.max_err, 2)}°C</span>
           </div>
         </div>
       `;
     }).join("");
 
-    // Diverging Dot-Plot SVG
     const wrap = document.getElementById("audit-chart");
     wrap.innerHTML = "";
 
     const W = 940;
     const rowH = 44;
-    const m = { top: 28, right: 44, bottom: 38, left: 245 };
+    const m = { top: 28, right: 44, bottom: 38, left: 255 };
     const H = m.top + m.bottom + cases.length * rowH;
     const iw = W - m.left - m.right;
 
@@ -401,14 +390,14 @@
       }, tick === 0 ? "0,0°C (Oficial)" : `${tick > 0 ? "+" : ""}${fmt(tick, 1)}°C`));
     });
 
-    svg.appendChild(svgEl("text", { x: xScale(-0.85), y: 14, "text-anchor": "middle", fill: COLORS.muted, "font-size": 11 }, "← Abaixo do oficial"));
-    svg.appendChild(svgEl("text", { x: xScale(0.85), y: 14, "text-anchor": "middle", fill: COLORS.muted, "font-size": 11 }, "Acima do oficial →"));
+    svg.appendChild(svgEl("text", { x: xScale(-0.85), y: 14, "text-anchor": "middle", fill: COLORS.muted, "font-size": 11 }, "← Conta deu menos que o oficial"));
+    svg.appendChild(svgEl("text", { x: xScale(0.85), y: 14, "text-anchor": "middle", fill: COLORS.muted, "font-size": 11 }, "Conta deu mais que o oficial →"));
 
     const dotsSpec = [
-      { key: "syn4_ur", label: "Sinótica 4p", color: COLORS.syn, r: 5 },
+      { key: "syn4_ur", label: "3 horários (peso 2 à noite)", color: COLORS.syn, r: 5 },
       { key: "mc_inmet", label: "Média Compensada", color: COLORS.mc, r: 6.5 },
-      { key: "avg_24h_utc", label: "Média 24h", color: COLORS.h24, r: 6.5 },
-      { key: "mm_syn", label: "(Tmáx+Tmín)/2", color: COLORS.mm, r: 6.5 },
+      { key: "avg_24h_utc", label: "Média das 24 horas", color: COLORS.h24, r: 6.5 },
+      { key: "mm_syn", label: "(máxima + mínima) ÷ 2", color: COLORS.mm, r: 6.5 },
     ];
 
     cases.forEach((c, idx) => {
@@ -420,7 +409,7 @@
       svg.appendChild(svgEl("line", { x1: m.left, y1: cy, x2: m.left + iw, y2: cy, stroke: COLORS.border, "stroke-width": 1 }));
 
       const unitColor = c.unit === "CAPRE" ? COLORS.h24 : COLORS.mm;
-      svg.appendChild(svgEl("text", { x: 8, y: cy - 3, fill: unitColor, "font-size": 10.5, "font-weight": 600, "font-family": "JetBrains Mono, monospace" }, c.unit === "CAPRE" ? "SEDE / BSB (CAPRE)" : "REGIONAL SUL (6º DISME)"));
+      svg.appendChild(svgEl("text", { x: 8, y: cy - 3, fill: unitColor, "font-size": 10.5, "font-weight": 600, "font-family": "JetBrains Mono, monospace" }, c.unit === "CAPRE" ? "SEDE / BRASÍLIA (CAPRE)" : "REGIONAL SUL (6º DISME)"));
       svg.appendChild(svgEl("text", { x: 8, y: cy + 12, fill: COLORS.ink, "font-size": 12.5, "font-weight": 500 }, `${c.city.split(" (")[0]} (${c.station}) · ${c.period_label}`));
 
       dotsSpec.forEach((ds) => {
@@ -443,9 +432,9 @@
           showTooltip(evt, `
             <div class="tooltip-title">${c.city} · ${c.period_label}</div>
             <div>${ds.label}</div>
-            <div class="tooltip-mono">Calculado: <strong>${fmt(val, 2)}°C</strong></div>
-            <div class="tooltip-mono">Oficial INMET: <strong>${fmt(c.official_mean, 1)}°C</strong></div>
-            <div class="tooltip-mono">Diferença: <strong>${fmtSigned(err, 3)}°C</strong> ${isHit ? "(bate em 0,1°C)" : ""}</div>
+            <div class="tooltip-mono">Nossa conta: <strong>${fmt(val, 2)}°C</strong></div>
+            <div class="tooltip-mono">Oficial no PDF: <strong>${fmt(c.official_mean, 1)}°C</strong></div>
+            <div class="tooltip-mono">Diferença: <strong>${fmtSigned(err, 2)}°C</strong> ${isHit ? "(bate ao arredondar)" : ""}</div>
           `);
         });
         dot.addEventListener("mousemove", moveTooltip);
@@ -459,7 +448,6 @@
 
     wrap.appendChild(svg);
 
-    // Table
     const tbody = document.getElementById("audit-tbody");
     tbody.innerHTML = "";
     cases.forEach((c) => {
@@ -469,7 +457,7 @@
         const v = c.formulas[fk];
         const err = c.errors[fk];
         const hit = Math.round(v * 10) === Math.round(c.official_mean * 10);
-        return `<td class="num"><span class="${hit ? "cell-hit" : "cell-miss"}" title="Diferença: ${fmtSigned(err, 3)}°C">${fmt(v, 2)}°</span></td>`;
+        return `<td class="num"><span class="${hit ? "cell-hit" : "cell-miss"}" title="Diferença: ${fmtSigned(err, 2)}°C">${fmt(v, 2)}°</span></td>`;
       };
       tr.innerHTML = `
         <td><span class="unit-tag ${c.unit === "CAPRE" ? "capre" : "disme6"}">${c.unit === "CAPRE" ? "Sede / BSB" : "Regional Sul"}</span></td>
@@ -479,7 +467,7 @@
         ${cell("mc_inmet")}
         ${cell("mm_syn")}
         ${cell("syn4_ur")}
-        <td><a class="pdf-link" href="${c.pdf_url}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">INMET ↗</a></td>
+        <td><a class="pdf-link" href="${c.pdf_url}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">PDF ↗</a></td>
       `;
       tr.addEventListener("click", () => {
         state.expandedCaseId = state.expandedCaseId === c.id ? null : c.id;
@@ -500,10 +488,10 @@
           <td colspan="8">
             <div style="font-size:12.5px;color:var(--ink-2);margin-bottom:10px;">
               <strong>Período:</strong> ${fmtDateBR(c.start)} a ${fmtDateBR(c.end)} (${c.n_days} dias) ·
-              <strong>Completude horária:</strong> ${fmt(c.completeness_pct, 1)}% ·
+              <strong>Horas gravadas:</strong> ${fmt(c.completeness_pct, 1)}% ·
               <strong>Chuva oficial:</strong> ${fmt(c.official_precip, 1)} mm
-              (UTC: ${fmt(c.precip_utc, 1)} mm | Sinótica 13-12Z: ${fmt(c.precip_syn12, 1)} mm) ·
-              <strong>Normal:</strong> ${fmt(c.official_normal, 1)}°C
+              (dia UTC: ${fmt(c.precip_utc, 1)} mm | janela 13-12 UTC: ${fmt(c.precip_syn12, 1)} mm) ·
+              <strong>Média histórica (Normal):</strong> ${fmt(c.official_normal, 1)}°C
             </div>
             <div class="detail-grid">${rowsHtml}</div>
           </td>
@@ -523,10 +511,10 @@
             <tr>
               <th>Capital (Estação)</th>
               <th>Mês</th>
-              <th class="num">Tmín média</th>
-              <th class="num">Tmáx média</th>
-              <th class="num">(Tmáx+Tmín)÷2</th>
-              <th class="num">Oficial 6º DISME</th>
+              <th class="num">Mínima média</th>
+              <th class="num">Máxima média</th>
+              <th class="num">(Máx+Mín)÷2</th>
+              <th class="num">Oficial no PDF</th>
             </tr>
           </thead>
           <tbody>
@@ -549,13 +537,13 @@
         <table>
           <thead>
             <tr>
-              <th>Capital (Convencional)</th>
+              <th>Capital (Estação manual)</th>
               <th>Mês</th>
-              <th class="num">Tmín média</th>
-              <th class="num">Tmáx média</th>
-              <th class="num">(Tmáx+Tmín)÷2</th>
+              <th class="num">Mínima média</th>
+              <th class="num">Máxima média</th>
+              <th class="num">(Máx+Mín)÷2</th>
               <th class="num">Oficial (Compensada)</th>
-              <th class="num">Oficial - (Mx+Mn)/2</th>
+              <th class="num">Oficial - (Máx+Mín)÷2</th>
             </tr>
           </thead>
           <tbody>
@@ -617,20 +605,20 @@
       };
 
       const headline = isFlip
-        ? `Desvio troca de sinal: ${fmtSigned(pubAnom, 1)}°C vs. ${fmtSigned(mcAnom, 2)}°C`
-        : `Diferença de +${fmt(pubAnom - mcAnom, 2)}°C no desvio`;
+        ? `Trocou o sinal: ${fmtSigned(pubAnom, 1)}°C no PDF vs. ${fmtSigned(mcAnom, 2)}°C na mesma conta`
+        : `+${fmt(pubAnom - mcAnom, 2)}°C a mais no desvio só pela fórmula`;
 
       const caption = isFlip
-        ? `Normal de dez/2024: ${fmt(c.official_normal, 1)}°C (Compensada). O boletim publicou ${fmt(c.official_mean, 1)}°C (+0,3°C) usando (Tmáx+Tmín)/2. Na Compensada, o mês deu ${fmt(c.formulas.mc_inmet, 2)}°C (-0,49°C).`
-        : `Normal: ${fmt(c.official_normal, 1)}°C (Compensada). Publicado: ${fmt(c.official_mean, 1)}°C (${fmtSigned(pubAnom, 1)}°C). Na Compensada: ${fmt(c.formulas.mc_inmet, 2)}°C (${fmtSigned(mcAnom, 2)}°C).`;
+        ? `A média histórica de dezembro em Curitiba é ${fmt(c.official_normal, 1)}°C (Compensada). O boletim publicou ${fmt(c.official_mean, 1)}°C (+0,3°C) usando (máx+mín)÷2. Usando a mesma conta da histórica, o mês deu ${fmt(c.formulas.mc_inmet, 2)}°C (-0,49°C).`
+        : `Média histórica: ${fmt(c.official_normal, 1)}°C (Compensada). O boletim publicou ${fmt(c.official_mean, 1)}°C (${fmtSigned(pubAnom, 1)}°C). Na mesma conta da histórica, deu ${fmt(c.formulas.mc_inmet, 2)}°C (${fmtSigned(mcAnom, 2)}°C).`;
 
       return `
         <article class="flip-card${isFlip ? " featured" : ""}">
           <div class="flip-city">${c.city} · ${c.period_label} (${c.station})</div>
           <h4 class="flip-headline">${headline}</h4>
           <div class="flip-bars">
-            ${barHtml("Publicado · (Tmáx+Tmín)/2", pubAnom, COLORS.mm)}
-            ${barHtml("Mesma base · Compensada", mcAnom, COLORS.mc)}
+            ${barHtml("Publicado · (máx+mín)÷2", pubAnom, COLORS.mm)}
+            ${barHtml("Mesma conta · Compensada", mcAnom, COLORS.mc)}
             ${barHtml("Referência · Média 24h", h24Anom, COLORS.h24)}
           </div>
           <p class="flip-caption">${caption}</p>
@@ -649,8 +637,8 @@
 
     const subtitle = document.getElementById("bias-chart-subtitle");
     subtitle.textContent = isMM
-      ? "Quanto (Tmáx + Tmín) ÷ 2 fica acima da Média Compensada na mesma estação (dias 24/24h de 2024)"
-      : "Diferença entre a média das 24 horas e a Média Compensada (barras âmbar = fuso UTC-4)";
+      ? "Quanto (máxima + mínima) ÷ 2 fica acima da Média Compensada na mesma estação (dias completos de 2024)"
+      : "Diferença entre a Média das 24 horas e a Média Compensada (barras âmbar = cidades 1h atrás de Brasília, UTC-4)";
 
     const wrap = document.getElementById("capitals-bias-chart");
     wrap.innerHTML = "";
@@ -722,11 +710,11 @@
       bar.addEventListener("mouseenter", (evt) => {
         bar.setAttribute("opacity", "1");
         showTooltip(evt, `
-          <div class="tooltip-title">${c.city} (${c.uf}) · ${c.station} · ${tzLabel(c.utc_offset)}</div>
-          <div class="tooltip-mono">Dias completos 24/24h: ${c.complete_days}</div>
+          <div class="tooltip-title">${c.city} (${c.uf}) · estação ${c.station} · ${tzLabel(c.utc_offset)}</div>
+          <div class="tooltip-mono">Dias completos (24/24h): ${c.complete_days}</div>
           <div class="tooltip-mono">Compensada: ${fmt(c.annual_complete.mc, 2)}°C</div>
           <div class="tooltip-mono">Média 24h: ${fmt(c.annual_complete.avg_24h, 2)}°C (${fmtSigned(c.annual_complete.diff_24h_mc, 2)}°)</div>
-          <div class="tooltip-mono">(Tmáx+Tmín)/2: ${fmt(c.annual_complete.mm, 2)}°C (${fmtSigned(c.annual_complete.diff_mm_mc, 2)}°)</div>
+          <div class="tooltip-mono">(Máx+Mín)÷2: ${fmt(c.annual_complete.mm, 2)}°C (${fmtSigned(c.annual_complete.diff_mm_mc, 2)}°)</div>
         `);
       });
       bar.addEventListener("mousemove", moveTooltip);
@@ -751,9 +739,9 @@
 
     const takeaway = document.getElementById("bias-takeaway");
     if (isMM) {
-      takeaway.innerHTML = `<strong>Média nas 12 capitais: +0,85°C.</strong> Em todas elas, <code>(Tmáx + Tmín) ÷ 2</code> fica acima da Média Compensada: vai de <strong>+0,36°C</strong> em Florianópolis até <strong>+1,10°C</strong> em São Paulo/Campo Grande e <strong>+1,40°C</strong> em Porto Velho.`;
+      takeaway.innerHTML = `<strong>Média nas 12 capitais: +0,85°C.</strong> Em todas as capitais testadas, <code>(máxima + mínima) ÷ 2</code> dá mais alto que a Média Compensada: de <strong>+0,36°C</strong> em Florianópolis (cidade litorânea, onde a temperatura varia menos entre dia e noite) até <strong>+1,10°C</strong> em São Paulo/Campo Grande e <strong>+1,40°C</strong> em Porto Velho.`;
     } else {
-      takeaway.innerHTML = `<strong>Média nas 12 capitais: +0,02°C.</strong> No fuso <strong>UTC-3</strong>, Média 24h e Média Compensada quase se igualam (-0,17°C a +0,08°C). No fuso <strong>UTC-4</strong> (barras âmbar: Porto Velho +0,27°C, Campo Grande +0,24°C, Cuiabá +0,12°C), a leitura das 12 UTC cai às 8h locais e puxa a Compensada para baixo.`;
+      takeaway.innerHTML = `<strong>Média nas 12 capitais: +0,02°C.</strong> No horário de Brasília (<strong>UTC-3</strong>), a Média das 24 horas e a Média Compensada quase se igualam (-0,17°C a +0,08°C). Já nas cidades 1 hora atrás (<strong>UTC-4</strong>, barras âmbar: Porto Velho +0,27°C, Campo Grande +0,24°C, Cuiabá +0,12°C), a leitura das 12 UTC cai às 8h locais e puxa a Compensada para baixo.`;
     }
   }
 
@@ -768,37 +756,37 @@
     if (key === "inverno_2024") {
       statsWrap.innerHTML = `
         <div class="stat-box">
-          <div class="stat-k">Média 24h · só dias completos (${o.complete_days}/95)</div>
+          <div class="stat-k">Média 24h só nos dias completos (${o.complete_days} de 95 dias)</div>
           <div class="stat-v" style="color:var(--h24);">${fmt(o.avg_24h_complete_days, 2)}°C</div>
           <div class="stat-note">Compensada nos mesmos dias: ${fmt(o.mc_complete_days, 2)}°C</div>
         </div>
         <div class="stat-box">
-          <div class="stat-k">Média 24h · todas as horas válidas</div>
+          <div class="stat-k">Média 24h misturando tudo (com as falhas)</div>
           <div class="stat-v" style="color:var(--mm);">${fmt(o.avg_24h_all_rows, 2)}°C</div>
-          <div class="stat-note">+${fmt(o.avg_24h_all_rows - o.avg_24h_complete_days, 2)}°C com 19 madrugadas faltando</div>
+          <div class="stat-note">+${fmt(o.avg_24h_all_rows - o.avg_24h_complete_days, 2)}°C só porque faltaram 19 madrugadas</div>
         </div>
         <div class="stat-box">
-          <div class="stat-k">Publicado pela CAPRE (Inverno 2024)</div>
+          <div class="stat-k">Número publicado no PDF (Inverno 2024)</div>
           <div class="stat-v">${fmt(o.official_mean, 1)}°C</div>
-          <div class="stat-note">Bate com a média bruta sem filtrar dias incompletos</div>
+          <div class="stat-note">Bate com a conta bruta sem descartar dias incompletos</div>
         </div>
       `;
     } else {
       statsWrap.innerHTML = `
         <div class="stat-box">
-          <div class="stat-k">AVG(t_air) bruto na automática A925</div>
+          <div class="stat-k">Média horária bruta da automática (A925)</div>
           <div class="stat-v" style="color:var(--danger);">${fmt(o.avg_24h_raw_a925, 2)}°C</div>
-          <div class="stat-note">${fmt(o.completeness_pct, 1)}% das horas (0% entre 18h e 07h)</div>
+          <div class="stat-note">Só ${fmt(o.completeness_pct, 1)}% das horas (zero leitura entre 18h e 07h)</div>
         </div>
         <div class="stat-box">
-          <div class="stat-k">Boletim oficial (Convencional 82824)</div>
+          <div class="stat-k">Número publicado no PDF (estação manual 82824)</div>
           <div class="stat-v" style="color:var(--mc);">${fmt(o.official_conv_82824, 1)}°C</div>
-          <div class="stat-note">CAPRE usou a convencional do aeroporto em fev/25</div>
+          <div class="stat-note">Em fev/2025, Brasília trocou para a estação do aeroporto</div>
         </div>
         <div class="stat-box">
-          <div class="stat-k">Diferença para quem roda AVG direto no CSV</div>
+          <div class="stat-k">Erro de quem tira média direto no CSV</div>
           <div class="stat-v" style="color:var(--mm);">+${fmt(o.avg_24h_raw_a925 - o.official_conv_82824, 2)}°C</div>
-          <div class="stat-note">Efeito de só ter leitura no período quente do dia</div>
+          <div class="stat-note">Porque só sobraram as horas quentes de sol</div>
         </div>
       `;
     }
@@ -841,8 +829,8 @@
       const hit = svgEl("rect", { x: m.left + i * barSlot, y: m.top, width: barSlot, height: ih, fill: "transparent", style: "cursor: pointer;" });
       hit.addEventListener("mouseenter", (evt) => {
         showTooltip(evt, `
-          <div class="tooltip-title">${String(hObj.hour_local).padStart(2, "0")}h local (${String(hObj.hour_utc).padStart(2, "0")} UTC)</div>
-          <div class="tooltip-mono">Leituras válidas: <strong>${hObj.count}/${hObj.total_days} dias (${fmt(hObj.pct, 1)}%)</strong></div>
+          <div class="tooltip-title">${String(hObj.hour_local).padStart(2, "0")}h locais (${String(hObj.hour_utc).padStart(2, "0")}h UTC)</div>
+          <div class="tooltip-mono">Dias com leitura gravada: <strong>${hObj.count} de ${hObj.total_days} (${fmt(hObj.pct, 1)}%)</strong></div>
         `);
       });
       hit.addEventListener("mousemove", moveTooltip);
@@ -861,14 +849,14 @@
       }
     });
 
-    svg.appendChild(svgEl("text", { x: m.left + iw / 2, y: H - 4, "text-anchor": "middle", fill: COLORS.muted, "font-size": 11.5 }, `% de dias com leitura válida por hora local em Porto Velho (UTC-4) · ${o.period}`));
+    svg.appendChild(svgEl("text", { x: m.left + iw / 2, y: H - 4, "text-anchor": "middle", fill: COLORS.muted, "font-size": 11.5 }, `Percentual de dias com leitura gravada por hora local em Porto Velho · ${o.period}`));
     wrap.appendChild(svg);
 
     const takeaway = document.getElementById("outage-takeaway");
     if (key === "inverno_2024") {
-      takeaway.innerHTML = `<strong>Inverno 2024:</strong> em 19 dos 95 dias, a estação <code>A925</code> parou de registrar entre 04h e 07h locais (80% de cobertura vs. 100% à tarde). Sem descartar dias incompletos, o <code>AVG(t_air)</code> sobe de <strong>${fmt(o.avg_24h_complete_days, 2)}°C</strong> para <strong>${fmt(o.avg_24h_all_rows, 2)}°C</strong>, fechando com os <strong>${fmt(o.official_mean, 1)}°C</strong> publicados pela CAPRE.`;
+      takeaway.innerHTML = `<strong>Inverno 2024:</strong> em 19 dos 95 dias, o sensor de Porto Velho (<code>A925</code>) deixou de gravar justamente entre 4h e 7h da manhã (as horas mais frias do dia), enquanto gravou 100% das tardes. Sem jogar fora os dias incompletos, a média horária sobe de <strong>${fmt(o.avg_24h_complete_days, 2)}°C</strong> para <strong>${fmt(o.avg_24h_all_rows, 2)}°C</strong> - exatamente os <strong>${fmt(o.official_mean, 1)}°C</strong> publicados pela sede de Brasília.`;
     } else {
-      takeaway.innerHTML = `<strong>Fevereiro 2025:</strong> a <code>A925</code> só gravou entre 08h e 17h locais (provável falha de bateria, operando só com painel solar). Como não há nenhuma leitura entre 18h e 07h, um <code>AVG(t_air)</code> direto no CSV dá <strong>${fmt(o.avg_24h_raw_a925, 2)}°C</strong>, contra <strong>${fmt(o.official_conv_82824, 1)}°C</strong> na convencional <code>82824</code>.`;
+      takeaway.innerHTML = `<strong>Fevereiro 2025:</strong> o sensor <code>A925</code> só gravou entre 8h e 17h (sinal típico de bateria sem carga, operando só enquanto o painel solar gera energia). Como não há uma única leitura à noite, quem calcula a média direto no arquivo bruto encontra <strong>${fmt(o.avg_24h_raw_a925, 2)}°C</strong>, contra <strong>${fmt(o.official_conv_82824, 1)}°C</strong> na estação manual do aeroporto (<code>82824</code>).`;
     }
   }
 
@@ -878,13 +866,13 @@
   function renderSources() {
     const ul = document.getElementById("sources-list");
     const items = [
-      { title: "Normais Climatológicas do Brasil (pp. 22-23 · Média Compensada)", url: state.data.meta.source_normais_pdf },
+      { title: "Normais Climatológicas do Brasil (pp. 22-23 · fórmula da Média Compensada)", url: state.data.meta.source_normais_pdf },
       ...state.data.audited_cases.map((c) => ({
-        title: `${c.unit_label} · ${c.city} (${c.station}) - ${c.period_label}`,
+        title: `${c.unit === "CAPRE" ? "Sede / Brasília" : "Regional Sul"} · ${c.city} (${c.station}) - ${c.period_label}`,
         url: c.pdf_url,
       })),
       {
-        title: "CAPRE · Porto Velho Fevereiro/2025 (Estação Convencional 82824)",
+        title: "Sede / Brasília · Porto Velho Fevereiro/2025 (estação manual 82824)",
         url: "https://portal.inmet.gov.br/uploads/BALAN%C3%87O-PORTO-VELHO-FEVEREIRO.pdf",
       },
     ];
@@ -896,9 +884,6 @@
     `).join("");
   }
 
-  // =========================================================================
-  // WIRING & INIT
-  // =========================================================================
   function bindControls() {
     document.querySelectorAll("[data-mode]").forEach((btn) => {
       btn.addEventListener("click", () => {
